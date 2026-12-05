@@ -1,0 +1,40 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+
+# vite
+/dist/
+
+# Next.js build output from the retired frontend scaffold
+/.next/
+
+# production
+/build
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+# Local credentials and private configuration
+/.aws/
+/.agents/
+/.codex/
+.env
+.env.*
+!.env.example
+
+# Local IDE and operating-system files
+/.idea/
+/.vscode/
+.DS_Store

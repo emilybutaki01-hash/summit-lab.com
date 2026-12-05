@@ -1,0 +1,84 @@
+{
+  "siteUrl": "https://www.summitlabconsultancy.co.ke",
+  "image": "/summitHero.png",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Summit Lab Training & Consultancy | Training, Consultancy & Research",
+      "description": "Summit Lab helps individuals and organisations improve their effectiveness through professional training, consultancy, research and specialised business services.",
+      "sitemap": true
+    },
+    {
+      "path": "/about",
+      "title": "About Summit Lab | Professional Training & Consultancy in Kenya",
+      "description": "Learn about Summit Lab Training & Consultancy, our philosophy, vision, mission and commitment to developing people and organisational capability.",
+      "sitemap": true
+    },
+    {
+      "path": "/services",
+      "title": "Training, Consultancy & Research Services | Summit Lab",
+      "description": "Explore Summit Lab's professional training, business consultancy, research and insight services designed around organisational needs.",
+      "sitemap": true
+    },
+    {
+      "path": "/partners",
+      "title": "Summit Lab Clients & Partners | Organisations We Work With",
+      "description": "Explore the organisations represented in Summit Lab's client portfolio across infrastructure, government, technology and professional services.",
+      "sitemap": true
+    },
+    {
+      "path": "/gallery",
+      "title": "Summit Lab Gallery | Training Programmes and Professional Activities",
+      "description": "View photographs, videos and albums highlighting Summit Lab programmes, training and professional activities.",
+      "sitemap": true
+    },
+    {
+      "path": "/contact",
+      "title": "Contact Summit Lab | Training & Consultancy Enquiries",
+      "description": "Contact Summit Lab Training & Consultancy to discuss professional training, consultancy, research or business support for your organisation.",
+      "sitemap": true
+    },
+    {
+      "path": "/trainings",
+      "title": "Professional Training Programmes | Summit Lab",
+      "description": "Explore Summit Lab's practical professional training programmes for individuals, teams and organisations.",
+      "sitemap": true
+    },
+    {
+      "path": "/consultancy",
+      "title": "Business Consultancy Services | Summit Lab",
+      "description": "Discover Summit Lab consultancy services supporting organisational improvement, human resources, research and business needs.",
+      "sitemap": true
+    },
+    {
+      "path": "/public/surveys",
+      "title": "Research & Business Intelligence | Summit Lab",
+      "description": "Learn about Summit Lab's business research and survey services, and explore surveys and findings made available to the public.",
+      "sitemap": true
+    },
+    {
+      "path": "/blog",
+      "title": "Insights & Perspectives | Summit Lab",
+      "description": "Read Summit Lab articles, research and practical perspectives for stronger organisations and informed decisions.",
+      "sitemap": true
+    },
+    {
+      "path": "/privacy-policy",
+      "title": "Privacy Policy | Summit Lab Training & Consultancy",
+      "description": "Read how Summit Lab Training & Consultancy handles personal information submitted through this website.",
+      "sitemap": true
+    },
+    {
+      "path": "/terms-and-conditions",
+      "title": "Terms & Conditions | Summit Lab Training & Consultancy",
+      "description": "Review the terms and conditions for accessing and using the Summit Lab Training & Consultancy website.",
+      "sitemap": true
+    },
+    {
+      "path": "/disclaimer",
+      "title": "Disclaimer | Summit Lab Training & Consultancy",
+      "description": "Read the disclaimer covering information and materials published on the Summit Lab Training & Consultancy website.",
+      "sitemap": true
+    }
+  ]
+}
