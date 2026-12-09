@@ -57,8 +57,8 @@ export default function BlogLandingPage() {
   }
 
   return (
-    <div className="min-h-svh bg-white text-[#292D2B]">
-      <div className="mx-auto max-w-[1135px] px-5 pb-16 pt-12 sm:px-7 sm:pt-16">
+    <div className="min-h-svh bg-[#F7F8F6] text-[#292D2B]">
+      <div className="mx-auto max-w-7xl px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:px-12">
         <h1 className="sr-only">Insights &amp; Perspectives</h1>
         <SocialLinksBar className="mb-4" />
 
@@ -75,7 +75,7 @@ export default function BlogLandingPage() {
 
             <section
               aria-label="Filter articles"
-              className="mt-12 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between"
+              className="mt-14 flex flex-col gap-6 border-y border-[#DDE2DD] py-5 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                 <button

@@ -8,9 +8,11 @@ export default function TrainingAudienceCard({
   description,
 }: TrainingAudienceCardProps) {
   return (
-    <article>
-      <h3 className="text-sm font-semibold leading-5 text-[#082F2A]">{title}</h3>
-      <p className="mt-1 text-xs leading-[1.45] text-[#082F2A] sm:text-sm">
+    <article className="border-t border-[#D5DFD7] py-3">
+      <h3 className="type-training-audience-card-title text-[14px] font-semibold leading-5 text-[#004B37]">
+        {title}
+      </h3>
+      <p className="type-training-audience-copy mt-1 text-sm leading-[1.55] text-[#405A4E]">
         {description}
       </p>
     </article>

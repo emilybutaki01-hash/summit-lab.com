@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
 import { sectors, type PartnerOrganization } from "@/website/data/clients";
 
-type SectorId = (typeof sectors)[number]["id"];
+const clients = sectors.flatMap((sector) =>
+  sector.organizations.map((organization) => ({
+    organization,
+    sectorTitle: sector.title,
+  })),
+);
 
 function PartnerOrganizationItem({
   organization,
@@ -19,46 +24,47 @@ function PartnerOrganizationItem({
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
-    <li>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={selected}
-        onClick={(event) => onSelect(organization, sectorTitle, event.currentTarget)}
-        className={`group flex min-h-[124px] w-full items-center gap-4 rounded-xl border bg-white px-4 py-4 text-left transition-colors duration-300 hover:border-[#78A895] hover:bg-[#F7FAF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087653] focus-visible:ring-offset-2 motion-reduce:transition-none sm:min-h-[136px] sm:px-5 ${
-          selected ? "border-[#087653] ring-1 ring-[#087653]/30" : "border-[#E2EEE7]"
-        }`}
-      >
-        {organization.logo && !imageFailed ? (
-          <img
-            src={organization.logo}
-            alt=""
-            onError={() => setImageFailed(true)}
-            className="size-[72px] shrink-0 object-contain transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none sm:size-20"
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={selected}
+      onClick={(event) => onSelect(organization, sectorTitle, event.currentTarget)}
+      className={`group flex h-[228px] w-full flex-col items-center justify-center border border-[#DDE2DD] bg-white p-5 text-center shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#78A895] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087653] focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none ${
+        selected ? "border-[#087653] ring-1 ring-[#087653]/30" : ""
+      }`}
+    >
+      {organization.logo && !imageFailed ? (
+        <img
+          src={organization.logo}
+          alt=""
+          onError={() => setImageFailed(true)}
+          className="h-32 w-full object-contain transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none"
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="flex h-32 w-full items-center justify-center bg-[#E8F8EC] font-serif text-5xl font-semibold text-[#064B3B]"
+        >
+          {organization.name.charAt(0)}
+        </span>
+      )}
+      <span className="mt-3 min-w-0">
+        <span className="block text-sm font-semibold leading-5 text-[#064B3B] sm:text-base">
+          {organization.name}
+        </span>
+        <span className="mt-1 inline-flex items-center gap-2 text-xs font-medium text-[#168447]">
+          View client
           <span
             aria-hidden="true"
-            className="flex size-[72px] shrink-0 items-center justify-center rounded-lg bg-[#E8F8EC] font-serif text-2xl font-semibold text-[#064B3B] sm:size-20"
+            className="transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
           >
-            {organization.name.charAt(0)}
-          </span>
-        )}
-        <span className="min-w-0">
-          <span className="block text-sm font-semibold leading-5 text-[#064B3B] sm:text-base">
-            {organization.name}
-          </span>
-          <span className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[#168447]">
-            View organisation
-            <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none">
-              →
-            </span>
+            →
           </span>
         </span>
-      </button>
-    </li>
+      </span>
+    </button>
   );
 }
 
@@ -137,7 +143,7 @@ function OrganizationDialog({
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0C2118]/40 p-4 backdrop-blur-[2px] sm:p-6"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0C2118]/55 p-4 backdrop-blur-[2px] sm:p-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -152,7 +158,7 @@ function OrganizationDialog({
         aria-modal="true"
         aria-labelledby="partner-dialog-title"
         tabIndex={-1}
-        className="relative max-h-[85dvh] w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-white/70 bg-white shadow-2xl shadow-[#183B2B]/25 sm:w-[min(74vw,60rem)]"
+        className="relative max-h-[85dvh] w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain border border-white/70 bg-white shadow-2xl shadow-[#183B2B]/25 sm:w-[min(74vw,60rem)]"
         initial={{ opacity: 0, y: 12, scale: 0.99 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 8, scale: 0.99 }}
@@ -169,7 +175,7 @@ function OrganizationDialog({
         </button>
 
         <div className="grid gap-6 p-6 sm:grid-cols-[minmax(150px,0.65fr)_minmax(0,1.35fr)] sm:gap-9 sm:p-10 lg:p-12">
-          <div className="flex min-h-36 items-center justify-center rounded-xl bg-[#F7FAF7] p-6 sm:min-h-52">
+          <div className="flex min-h-36 items-center justify-center bg-[#F7F8F6] p-6 sm:min-h-52">
             {organization.logo ? (
               <img
                 src={organization.logo}
@@ -209,17 +215,14 @@ function OrganizationDialog({
 }
 
 export function PartnerShowcase() {
-  const [activeSectorId, setActiveSectorId] = useState<SectorId>(sectors[0].id);
   const [selectedOrganization, setSelectedOrganization] = useState<{
     organization: PartnerOrganization;
     sectorTitle: string;
   } | null>(null);
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const scrollPositionRef = useRef(0);
   const prefersReducedMotion = useReducedMotion() ?? false;
-  const activeIndex = sectors.findIndex((sector) => sector.id === activeSectorId);
-  const activeSector = sectors[activeIndex] ?? sectors[0];
+  const [isLogoAreaHovered, setIsLogoAreaHovered] = useState(false);
 
   const closeDialog = useCallback(() => setSelectedOrganization(null), []);
 
@@ -233,111 +236,45 @@ export function PartnerShowcase() {
     setSelectedOrganization({ organization, sectorTitle });
   };
 
-  const handleTabKeyDown = (
-    event: KeyboardEvent<HTMLButtonElement>,
-    currentIndex: number,
-  ) => {
-    let nextIndex = currentIndex;
-
-    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % sectors.length;
-    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + sectors.length) % sectors.length;
-    else if (event.key === "Home") nextIndex = 0;
-    else if (event.key === "End") nextIndex = sectors.length - 1;
-    else return;
-
-    event.preventDefault();
-    setActiveSectorId(sectors[nextIndex].id);
-    tabRefs.current[nextIndex]?.focus();
-  };
-
   return (
     <>
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+      <div
+        role="region"
+        aria-label="Client organisations"
+        aria-roledescription="carousel"
+        className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden px-4 sm:px-6"
+        onPointerEnter={() => setIsLogoAreaHovered(true)}
+        onPointerLeave={() => setIsLogoAreaHovered(false)}
+      >
         <div
-          role="tablist"
-          aria-label="Select a client sector"
-          aria-orientation="horizontal"
-          className="grid grid-cols-2 gap-1.5 sm:gap-2 md:grid-cols-4"
+          className="client-marquee-track flex w-max motion-reduce:transform-none"
+          style={{
+            animationPlayState:
+              isLogoAreaHovered || selectedOrganization ? "paused" : "running",
+          }}
         >
-          {sectors.map((sector, index) => {
-            const isSelected = sector.id === activeSector.id;
-
-            return (
-              <button
-                key={sector.id}
-                ref={(element) => {
-                  tabRefs.current[index] = element;
-                }}
-                id={`partner-tab-${sector.id}`}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                aria-controls="partner-sector-panel"
-                tabIndex={isSelected ? 0 : -1}
-                onClick={() => setActiveSectorId(sector.id)}
-                onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`flex min-h-[58px] items-center rounded-t-xl px-3 py-3 text-left text-[11px] font-semibold leading-tight transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087653] focus-visible:ring-offset-2 motion-reduce:transition-none sm:px-4 sm:text-xs ${
-                  isSelected
-                    ? "bg-[#087653] text-white"
-                    : "bg-[#E8F8EC] text-[#064B3B] hover:bg-[#D9F0E2]"
-                }`}
-              >
-                <span>
-                  {sector.tabLabel}
-                  <span className="ml-1.5 whitespace-nowrap opacity-75">
-                    ({sector.organizations.length})
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div
-          id="partner-sector-panel"
-          role="tabpanel"
-          aria-labelledby={`partner-tab-${activeSector.id}`}
-          tabIndex={0}
-          className="rounded-b-2xl rounded-tr-2xl border border-[#E2EEE7] bg-white p-3 shadow-[0_3px_14px_rgba(6,75,59,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087653] sm:p-4"
-        >
-          <div className="grid min-h-[300px] items-center gap-5 sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] sm:gap-7">
-            <img
-              src="/infrastructure-transport.jpg"
-              alt="Elevated road crossing a green landscape toward a city skyline"
-              className="h-40 w-full rounded-xl object-cover sm:aspect-[1.5/1] sm:h-auto"
-            />
-
-            <motion.div
-              key={activeSector.id}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: prefersReducedMotion ? 0 : 0.42,
-                ease: "easeOut",
-              }}
-              className="min-w-0 px-2 py-3 sm:px-3"
+          {[0, 1].map((copy) => (
+            <ul
+              key={copy}
+              aria-label={copy === 0 ? "All Summit Lab clients" : undefined}
+              aria-hidden={copy === 1}
+              className="flex shrink-0 gap-4 pr-4 py-5"
             >
-              <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.12em] text-[#064B3B] sm:text-xs">
-                {activeSector.title}
-              </p>
-              <ul
-                aria-label={`${activeSector.title} organisations`}
-                className={`grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 ${
-                  activeSector.organizations.length === 2 ? "sm:mx-auto sm:max-w-[520px]" : ""
-                }`}
-              >
-                {activeSector.organizations.map((organization) => (
+              {clients.map(({ organization, sectorTitle }) => (
+                <li
+                  key={`${copy}-${organization.name}`}
+                  className="w-[min(72vw,340px)] shrink-0"
+                >
                   <PartnerOrganizationItem
-                    key={organization.name}
                     organization={organization}
-                    sectorTitle={activeSector.title}
+                    sectorTitle={sectorTitle}
                     selected={selectedOrganization?.organization.name === organization.name}
                     onSelect={openDialog}
                   />
-                ))}
-              </ul>
-            </motion.div>
-          </div>
+                </li>
+              ))}
+            </ul>
+          ))}
         </div>
       </div>
 

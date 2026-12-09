@@ -34,7 +34,8 @@ export const routes = {
   // Website routes
   about: "/about",
   services: "/services",
-  trainings: "/trainings",
+  trainings: "/#home-trainings",
+  legacyTrainings: "/trainings",
   publicTraining: "/trainings/:idOrSlug",
   publicTrainingFor: (idOrSlug: string) => `/trainings/${encodeURIComponent(idOrSlug)}`,
   gallery: "/gallery",
@@ -50,6 +51,7 @@ export const routes = {
 
   blog: "/blog",
   blogArticle: "/blog/:slug",
+  eventsUpdates: "/events-updates",
 
   adminConsulting: "/admin/consulting",
   adminBlog: "/admin/blog",

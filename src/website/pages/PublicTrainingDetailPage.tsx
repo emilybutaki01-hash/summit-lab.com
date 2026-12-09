@@ -39,7 +39,7 @@ export default function PublicTrainingDetailPage() {
   }, [idOrSlug]);
 
   return (
-    <main className="min-h-screen bg-white px-5 py-10 text-[#082F2A] sm:px-8">
+    <main className="min-h-screen bg-white px-5 py-12 text-[#082F2A] sm:px-8 sm:py-16">
       <article className="mx-auto max-w-5xl">
         <Link
           to={routes.trainings}
@@ -59,12 +59,12 @@ export default function PublicTrainingDetailPage() {
                 {training.categoryName}
               </p>
             )}
-            <h1 className="page-title font-serif text-[#064B3B]">{training.title}</h1>
+            <h1 className="page-title font-sans font-light uppercase text-[#064B3B]">{training.title}</h1>
             {training.shortDescription && (
               <p className="max-w-3xl text-lg leading-8 text-gray-600">{training.shortDescription}</p>
             )}
 
-            <dl className="grid gap-4 rounded-xl bg-[#EAF8ED] p-5 sm:grid-cols-3">
+            <dl className="grid gap-4 border-y border-[#DDE2DD] bg-[#F7F8F6] p-5 sm:grid-cols-3">
               <div>
                 <dt className="text-xs font-semibold uppercase text-[#52665A]">Duration</dt>
                 <dd className="mt-2 text-sm font-medium">{training.durationHours} hours</dd>

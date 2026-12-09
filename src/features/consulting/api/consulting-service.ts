@@ -45,6 +45,16 @@ export const consultingService = {
       content: page.content.filter((service) => service.published),
     }
   },
+  listAllPublicServices: async () => {
+    const firstPage = await consultingService.listPublicServices({ page: 0, size: 100 })
+    if (firstPage.totalPages <= 1) return firstPage.content
+    const remainingPages = await Promise.all(
+      Array.from({ length: firstPage.totalPages - 1 }, (_, index) =>
+        consultingService.listPublicServices({ page: index + 1, size: 100 }),
+      ),
+    )
+    return [firstPage.content, ...remainingPages.map((page) => page.content)].flat()
+  },
   getPublicService: async (slug: string) => {
     const response = await http.get<ConsultingService>(`/public/consulting/services/${encodeURIComponent(slug)}`, {
       ...PUBLIC_OPTIONS,

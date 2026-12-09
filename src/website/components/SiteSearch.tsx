@@ -8,6 +8,7 @@ import {
 } from "react";
 import { ArrowRight, LoaderCircle, Search, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { routes } from "@/config/routes.config";
 import { blogService } from "@/features/blog/api/blog-service";
 import { consultingService } from "@/features/consulting/api/consulting-service";
@@ -26,7 +27,20 @@ type SearchResult = {
 };
 
 const MAX_VISIBLE_RESULTS = 8;
+const SEARCH_DEBOUNCE_MS = 220;
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes. Set to 0 to disable caching.
+
+const relatedTerms: Record<string, string[]> = {
+  train: ["training", "course", "courses", "learning", "workshop", "development"],
+  training: ["train", "course", "courses", "learning", "workshop", "development"],
+  consultancy: ["consulting", "consultant", "advisory", "services", "business"],
+  consulting: ["consultancy", "consultant", "advisory", "services", "business"],
+  article: ["articles", "blog", "insights", "publication", "research"],
+  articles: ["article", "blog", "insights", "publication", "research"],
+  blog: ["article", "articles", "insights", "publication"],
+  survey: ["surveys", "research", "questionnaire", "feedback"],
+  surveys: ["survey", "research", "questionnaire", "feedback"],
+};
 
 const staticPages: SearchResult[] = [
   {
@@ -72,10 +86,10 @@ const staticPages: SearchResult[] = [
     href: routes.blog,
   },
   {
-    title: "Our partners",
+    title: "Our clients",
     description: "Organisations Summit Lab has worked with.",
-    category: "Partners",
-    href: routes.partners,
+    category: "Clients",
+    href: `${routes.home}#clients`,
   },
   {
     title: "Contact Summit Lab",
@@ -108,31 +122,72 @@ function loadCached<T>(key: string, loader: () => Promise<T>): Promise<T> {
 /* Matching and ranking                                                */
 /* ------------------------------------------------------------------ */
 
-function matchesQuery(query: string, text: string) {
-  const terms = query.toLocaleLowerCase().trim().split(/\s+/);
-  const searchableText = text.toLocaleLowerCase();
-  return terms.every((term) => searchableText.includes(term));
+function normalize(value: string) {
+  return value
+    .toLocaleLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
-/** Lower is better. */
-function getRelevance(query: string, result: SearchResult) {
-  const phrase = query.toLocaleLowerCase().trim();
-  const terms = phrase.split(/\s+/);
-  const title = result.title.toLocaleLowerCase();
-  const description = result.description.toLocaleLowerCase();
+function levenshteinDistance(left: string, right: string) {
+  const row = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= left.length; i += 1) {
+    let diagonal = row[0];
+    row[0] = i;
+    for (let j = 1; j <= right.length; j += 1) {
+      const above = row[j];
+      row[j] = left[i - 1] === right[j - 1]
+        ? diagonal
+        : Math.min(diagonal + 1, row[j] + 1, row[j - 1] + 1);
+      diagonal = above;
+    }
+  }
+  return row[right.length];
+}
 
-  if (title.includes(phrase)) return 0; // exact phrase in title
-  if (terms.every((term) => title.includes(term))) return 1; // all terms in title
-  if (terms.some((term) => title.includes(term))) return 2; // some terms in title, rest elsewhere
-  if (terms.every((term) => description.includes(term))) return 3; // description only
-  return 4; // matched elsewhere (e.g. blog body text)
+function wordSimilarity(queryWord: string, resultWord: string) {
+  if (!queryWord || !resultWord) return 0;
+  if (resultWord === queryWord) return 1;
+  if (resultWord.startsWith(queryWord) || queryWord.startsWith(resultWord)) return 0.9;
+  const distance = levenshteinDistance(queryWord, resultWord);
+  const allowedDistance = queryWord.length <= 4 ? 1 : Math.ceil(queryWord.length * 0.4);
+  return distance <= allowedDistance
+    ? 1 - distance / Math.max(queryWord.length, resultWord.length)
+    : 0;
+}
+
+function relatedTermScore(queryWord: string, textWords: string[]) {
+  return (relatedTerms[queryWord] ?? []).reduce(
+    (best, related) => Math.max(best, textWords.some((word) => word.includes(related)) ? 0.62 : 0),
+    0,
+  );
+}
+
+function getRelevance(query: string, result: SearchResult) {
+  const phrase = normalize(query).trim();
+  const queryWords = phrase.split(/\s+/).filter(Boolean);
+  const title = normalize(result.title);
+  const textWords = normalize(`${result.title} ${result.description} ${result.category}`)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+  if (!phrase) return 0;
+  const phraseInTitle = title.includes(phrase);
+  const scores = queryWords.map((word) => Math.max(
+    ...textWords.map((candidate) => wordSimilarity(word, candidate)),
+    relatedTermScore(word, textWords),
+  ));
+  const matchScore = scores.reduce((sum, score) => sum + score, 0) / queryWords.length;
+
+  if (!scores.every((score) => score >= 0.42)) return 0;
+  return matchScore + (phraseInTitle ? 0.35 : 0) + (title.includes(phrase) ? 0.15 : 0);
 }
 
 function rankResults(query: string, results: SearchResult[]) {
-  // Array.prototype.sort is stable, so equal scores keep their original order.
   return results
-    .map((result) => ({ result, score: getRelevance(query, result) }))
-    .sort((a, b) => a.score - b.score)
+    .map((result, index) => ({ result, score: getRelevance(query, result), index }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
     .map(({ result }) => result);
 }
 
@@ -154,32 +209,20 @@ async function listPublicConsultingServices(): Promise<ConsultingService[]> {
   return [firstPage, ...remainingPages].flatMap((page) => page.content);
 }
 
-function getTrainingResults(query: string, trainings: Training[]): SearchResult[] {
+function getTrainingResults(trainings: Training[]): SearchResult[] {
   return trainings
     .filter((training) => training.status === "PUBLISHED")
-    .filter((training) =>
-      matchesQuery(
-        query,
-        `${training.title} ${training.shortDescription} ${training.description} ${training.categoryName} ${training.objectives} ${training.learningOutcomes}`,
-      ),
-    )
     .map((training) => ({
       title: training.title,
       description: training.shortDescription || training.description,
       category: "Training",
-      href: `${routes.trainings}#training-${encodeURIComponent(training.id)}`,
+      href: `${routes.home}#training-${encodeURIComponent(training.id)}`,
     }));
 }
 
-function getConsultingResults(query: string, services: ConsultingService[]): SearchResult[] {
+function getConsultingResults(services: ConsultingService[]): SearchResult[] {
   return services
     .filter((service) => service.published)
-    .filter((service) =>
-      matchesQuery(
-        query,
-        `${service.title} ${service.categoryName ?? ""} ${service.summary ?? ""} ${service.description} ${service.objectives ?? ""} ${service.scope ?? ""}`,
-      ),
-    )
     .map((service) => ({
       title: service.title,
       description: service.summary || service.description,
@@ -188,21 +231,15 @@ function getConsultingResults(query: string, services: ConsultingService[]): Sea
     }));
 }
 
-function getSurveyResults(query: string, surveys: SurveySummary[]): SearchResult[] {
+function getSurveyResults(surveys: SurveySummary[]): SearchResult[] {
   return surveys
     .filter(
       (survey): survey is SurveySummary & { publicParticipationUrl: string } =>
         survey.status === "PUBLISHED" && Boolean(survey.publicParticipationUrl),
     )
-    .filter((survey) =>
-      matchesQuery(
-        query,
-        `${survey.title} ${survey.description ?? ""} ${survey.purposeObjectives ?? ""} ${survey.departmentName ?? ""}`,
-      ),
-    )
     .map((survey) => ({
       title: survey.title,
-      description: survey.description || survey.purposeObjectives || "Take part in this public Summit Lab survey.",
+      description: survey.description || "Take part in this public Summit Lab survey.",
       category: "Public survey",
       href: survey.publicParticipationUrl,
       external: true,
@@ -216,15 +253,16 @@ function getSurveyResults(query: string, surveys: SurveySummary[]): SearchResult
 export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
   const inputId = useId();
   const location = useLocation();
+  const prefersReducedMotion = useReducedMotion() ?? false;
   const rootRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const searchIdRef = useRef(0);
+  const lastRequestedQueryRef = useRef("");
 
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searchState, setSearchState] = useState<"idle" | "searching" | "complete">("idle");
-  const [failedSources, setFailedSources] = useState<string[]>([]);
 
   const isOpen = searchState === "complete";
 
@@ -234,7 +272,7 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
 
   // Close results when clicking/tapping outside, or pressing Escape.
   useEffect(() => {
-    if (!isOpen) return;
+    if (!query.trim()) return;
 
     function handlePointerDown(event: PointerEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
@@ -245,6 +283,7 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
     function handleKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key !== "Escape") return;
       const focusWasInside = rootRef.current?.contains(document.activeElement);
+      searchIdRef.current += 1;
       setSearchState("idle");
       if (focusWasInside) inputRef.current?.focus();
     }
@@ -255,25 +294,22 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, query]);
 
   // Invalidate pending searches and close results whenever the route changes.
   useEffect(() => {
     searchIdRef.current += 1;
     setSearchState("idle");
     setResults([]);
-    setFailedSources([]);
   }, [location.pathname, location.search, location.hash, location.key]);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const searchTerm = query.trim();
+  async function runSearch(searchTerm: string) {
     if (!searchTerm) return;
 
+    lastRequestedQueryRef.current = searchTerm;
     const searchId = ++searchIdRef.current;
     setSearchState("searching");
     setResults([]);
-    setFailedSources([]);
 
     const [trainingResult, consultingResult, blogResult, surveyResult] = await Promise.allSettled([
       loadCached("trainings", () => trainingsService.listPublic()),
@@ -285,22 +321,20 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
     // Ignore this response if a newer search started or the query was cleared.
     if (searchId !== searchIdRef.current) return;
 
-    const failures: string[] = [];
     const liveResults: SearchResult[] = [];
 
     function recordFailure(label: string, reason: unknown) {
       console.error(`[SiteSearch] ${label} search failed:`, reason);
-      failures.push(label);
     }
 
     if (trainingResult.status === "fulfilled") {
-      liveResults.push(...getTrainingResults(searchTerm, trainingResult.value));
+      liveResults.push(...getTrainingResults(trainingResult.value));
     } else {
       recordFailure("Training", trainingResult.reason);
     }
 
     if (consultingResult.status === "fulfilled") {
-      liveResults.push(...getConsultingResults(searchTerm, consultingResult.value));
+      liveResults.push(...getConsultingResults(consultingResult.value));
     } else {
       recordFailure("Consultancy", consultingResult.reason);
     }
@@ -323,27 +357,39 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
       if (!Array.isArray(data)) {
         recordFailure("Surveys", new Error("The public survey response was invalid."));
       } else {
-        liveResults.push(...getSurveyResults(searchTerm, data));
+        liveResults.push(...getSurveyResults(data));
       }
     } else {
       recordFailure("Surveys", surveyResult.reason);
     }
 
-    const pageResults = staticPages.filter((page) =>
-      matchesQuery(searchTerm, `${page.title} ${page.description}`),
-    );
+    const pageResults = staticPages;
 
     // Pages go first so they win ties against individual items with the same score.
     setResults(rankResults(searchTerm, [...pageResults, ...liveResults]));
-    setFailedSources(failures);
     setSearchState("complete");
   }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void runSearch(query.trim());
+  }
+
+  useEffect(() => {
+    const searchTerm = query.trim();
+    if (!searchTerm || lastRequestedQueryRef.current === searchTerm) return;
+
+    const timer = window.setTimeout(() => {
+      void runSearch(searchTerm);
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   function resetSearch() {
     searchIdRef.current += 1; // invalidate any in-flight search
     setQuery("");
     setResults([]);
-    setFailedSources([]);
     setSearchState("idle");
   }
 
@@ -359,11 +405,13 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
   }
 
   function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown" && isOpen) {
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && isOpen) {
       const [first] = getResultLinks();
-      if (first) {
+      const links = getResultLinks();
+      const target = event.key === "ArrowUp" ? links[links.length - 1] : first;
+      if (target) {
         event.preventDefault();
-        first.focus();
+        target.focus();
       }
     }
   }
@@ -414,15 +462,14 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
             onChange={(event) => {
               setQuery(event.target.value);
               searchIdRef.current += 1;
+              lastRequestedQueryRef.current = "";
               setSearchState("idle");
               setResults([]);
-              setFailedSources([]);
             }}
             onKeyDown={handleInputKeyDown}
             placeholder="Search..."
             maxLength={120}
             required
-            disabled={isSearching}
             className="min-w-0 w-full flex-1 bg-transparent text-sm text-[#292D2B] outline-none placeholder:text-[#69736C] focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
 
@@ -430,7 +477,6 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
             <button
               type="button"
               onClick={handleClear}
-              disabled={isSearching}
               aria-label="Clear search"
               className="flex size-8 shrink-0 items-center justify-center rounded text-[#69736C] hover:bg-[#F3F8F4] hover:text-[#292D2B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#168447] disabled:opacity-50"
             >
@@ -459,23 +505,22 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
         </p>
       )}
 
-      {isOpen && (
-        <div
-          ref={resultsRef}
-          aria-live="polite"
-          onKeyDown={handleResultsKeyDown}
-          className={`z-[70] max-h-80 overflow-y-auto rounded-lg border border-[#DDE4DE] bg-white text-[#292D2B] shadow-xl ${
-            mobile
-              ? "relative mt-2 w-full"
-              : "absolute right-0 top-full mt-2 w-[min(90vw,24rem)]"
-          }`}
-        >
-          {failedSources.length > 0 && (
-            <p role="alert" className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              Some results couldn&apos;t be loaded ({failedSources.join(", ")}). Please try again.
-            </p>
-          )}
-
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.div
+            ref={resultsRef}
+            aria-live="polite"
+            onKeyDown={handleResultsKeyDown}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
+            className={`z-[70] max-h-80 origin-top overflow-y-auto rounded-lg border border-[#DDE4DE] bg-white text-[#292D2B] shadow-xl ${
+              mobile
+                ? "relative mt-2 w-full"
+                : "absolute right-0 top-full mt-2 w-[min(90vw,24rem)]"
+            }`}
+          >
           {visibleResults.length === 0 ? (
             <p className="px-4 py-5 text-sm text-[#52665A]">
               No results found for <strong>{query.trim()}</strong>. Try another search.
@@ -497,7 +542,7 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
                         onClick={closeResults}
                         className={resultLinkClassName}
                       >
-                        <SearchResultContent result={result} />
+                        <SearchResultContent result={result} query={query} />
                       </a>
                     ) : (
                       <Link
@@ -506,7 +551,7 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
                         onClick={closeResults}
                         className={resultLinkClassName}
                       >
-                        <SearchResultContent result={result} />
+                        <SearchResultContent result={result} query={query} />
                       </Link>
                     )}
                   </li>
@@ -519,22 +564,52 @@ export function SiteSearch({ mobile = false }: { mobile?: boolean }) {
               )}
             </>
           )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
 
-function SearchResultContent({ result }: { result: SearchResult }) {
+function shouldHighlightToken(token: string, query: string) {
+  const word = normalize(token).replace(/[^a-z0-9]/g, "");
+  if (!word) return false;
+
+  return query.trim().split(/\s+/).some((queryWord) => {
+    const normalizedQuery = normalize(queryWord);
+    return wordSimilarity(normalizedQuery, word) >= 0.62 ||
+      (relatedTerms[normalizedQuery] ?? []).some((related) => word.includes(related));
+  });
+}
+
+function HighlightText({ text, query }: { text: string; query: string }) {
+  return (
+    <>
+      {text.split(/(\s+)/).map((part, index) =>
+        shouldHighlightToken(part, query) ? (
+          <mark key={`${part}-${index}`} className="rounded bg-[#DFF0B5] px-0.5 text-inherit">
+            {part}
+          </mark>
+        ) : (
+          <span key={`${part}-${index}`}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+function SearchResultContent({ result, query }: { result: SearchResult; query: string }) {
   return (
     <>
       <span className="min-w-0">
         <span className="block text-xs font-semibold uppercase tracking-wide text-[#168447]">
-          {result.category}
+          <HighlightText text={result.category} query={query} />
         </span>
-        <span className="mt-1 block font-semibold">{result.title}</span>
+        <span className="mt-1 block font-semibold">
+          <HighlightText text={result.title} query={query} />
+        </span>
         <span className="mt-0.5 block line-clamp-2 text-sm text-[#52665A]">
-          {result.description}
+          <HighlightText text={result.description} query={query} />
         </span>
       </span>
       <ArrowRight

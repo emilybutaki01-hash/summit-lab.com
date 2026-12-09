@@ -1,54 +1,42 @@
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
 import { routes } from "@/config/routes.config";
 
-export default function TrainingInquiry() {
+export default function TrainingInquiry({
+  label = "Inquire About Training",
+}: {
+  label?: string;
+}) {
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  const ease = [0.22, 1, 0.36, 1] as const;
+
   return (
-    <section className="relative isolate overflow-hidden bg-[#004B37] px-5 pt-9 pb-28 text-white sm:px-8 sm:pb-32 lg:px-12 lg:py-10 lg:pb-28">
+    <motion.section
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+      whileInView={
+        prefersReducedMotion ? undefined : { opacity: 1, y: 0 }
+      }
+      viewport={{ once: true, amount: 0.25 }}
+      transition={{ duration: 0.65, ease }}
+      className="relative isolate overflow-hidden bg-[#004B37] px-5 pb-4 pt-3 text-white sm:px-8 sm:pb-5 sm:pt-4 lg:px-12 lg:pb-6 lg:pt-5"
+    >
       <svg
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-36 w-full"
-        viewBox="0 0 1440 200"
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-12 w-full sm:h-16"
+        viewBox="0 0 1440 64"
         preserveAspectRatio="none"
       >
-        <path
-          d="M0 75C180 8 365 13 575 71s355 91 535 35 238-76 330-45v139H0Z"
-          fill="#087653"
-          opacity="0.5"
-        />
-        <path
-          d="M0 113c202-66 365-48 580 7s350 96 540 48 238-71 320-40v112H0Z"
-          fill="#0B805D"
-          opacity="0.65"
-        />
-        <path
-          d="M0 160c185-67 370-53 580-4s348 76 536 31 246-55 324-30v43H0Z"
-          fill="#168E69"
-          opacity="0.6"
-        />
+        <path d="M0 0H1440V18C1080 64 360 64 0 18Z" fill="#F3F7F3" />
       </svg>
 
-      <div className="relative mx-auto flex max-w-7xl flex-col gap-5 sm:gap-6 lg:flex-row lg:items-center lg:gap-8">
-        <div className="lg:w-[42%]">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D4EBDD]">
-            Training Enquiry
-          </p>
-          <h2 className="section-title mt-2 font-serif text-white">
-            Invest in Skills. Build a Stronger Organisation.
-          </h2>
-        </div>
-
-        <p className="max-w-md text-xs leading-5 text-[#E1F0E7] sm:text-sm sm:leading-6 lg:flex-1 lg:border-l lg:border-[#73A995] lg:py-3 lg:pl-7">
-          Explore our training programmes or enquire about customised learning
-          solutions for your organisation.
-        </p>
-
+      <div className="relative z-10 mx-auto flex max-w-[1200px] justify-center">
         <Link
           to={routes.contact}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center self-start rounded-md bg-[#EAF8ED] px-5 py-2.5 text-sm font-semibold text-[#004B37] transition-colors hover:bg-white"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center self-start rounded-md bg-[#A5CE39] px-5 py-2.5 text-sm font-semibold text-[#004B37] transition-colors hover:bg-[#B7DA5A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:self-center"
         >
-          Enquire About Training
+          {label}
         </Link>
       </div>
-    </section>
+    </motion.section>
   );
 }

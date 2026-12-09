@@ -6,7 +6,7 @@ export function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="relative scroll-mt-24 overflow-hidden bg-[#E6F5EA] py-16 text-[#123524] sm:py-20 lg:py-24"
+      className="relative scroll-mt-24 overflow-hidden bg-[#F7F8F6] py-16 text-[#123524] sm:py-20 lg:py-24"
     >
       <div aria-hidden="true" className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full bg-[#BFE3CB]/60 blur-3xl" />
 
@@ -16,7 +16,7 @@ export function ContactSection() {
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#0f4a30]">Contact Summit Lab</p>
             <span aria-hidden="true" className="hidden h-px w-40 bg-[#0f4a30]/40 sm:block" />
           </div>
-          <h1 id="contact-heading" className="page-title mt-4 font-serif text-[#0f4a30]">
+          <h1 id="contact-heading" className="page-title mt-4 text-2xl font-sans font-light uppercase text-[#0f4a30] sm:text-3xl lg:text-[2.25rem]">
             Let&apos;s Start a Conversation.
           </h1>
           <p className="mt-5 text-base leading-relaxed sm:text-lg">

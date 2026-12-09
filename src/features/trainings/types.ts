@@ -12,6 +12,8 @@ export interface TrainingImageSelection extends TrainingImage {
 
 export interface Training {
   id: string;
+  categoryId?: string;
+  departmentId?: string;
   title: string;
   shortDescription: string;
   description: string;
@@ -32,6 +34,8 @@ export interface TrainingPage {
 }
 
 export interface TrainingFormValues {
+  categoryId?: string;
+  departmentId?: string;
   title: string;
   shortDescription: string;
   description: string;

@@ -1,98 +1,140 @@
+import { motion } from "motion/react"
+import { useSectionParallax } from "@/shared/hooks/use-section-parallax"
 
-import {
-  BookOpenCheck,
-  LineChart,
-  MessagesSquare,
-  ArrowRight,
-} from "lucide-react";
-import { CapabilityCard } from "@/website/components/CapabilityCard";
-import { routes } from "@/config/routes.config"
+const trainingItems = [
+  "Chinese Culture & Work Ethics",
+  "English & Swahili Language",
+  "Occupational Safety & Health",
+  "Trade Training: Masons, carpenters, plumbers, steel fixers, welders, etc.",
+]
 
-const capabilities = [
-  {
-    icon: BookOpenCheck,
-    title: "Professional Training",
-    description:
-      "We design and deliver practical training programmes that strengthen employee skills, improve performance and build organisational capacity.",
-  },
-  {
-    icon: MessagesSquare,
-    title: "Business Consultancy",
-    description:
-      "We work alongside organisations to assess challenges, improve processes and develop practical solutions that support better performance.",
-  },
-  {
-    icon: LineChart,
-    title: "Research and Insight",
-    description:
-      "We conduct research, gather meaningful data and provide evidence-based insights that help organisations make informed decisions.",
-  },
-];
+const otherServicesItems = [
+  "Chinese Translation (Spoken & Written)",
+  "Business Surveys",
+  "Product Activation",
+  "Energy Audits",
+  "Human Resource Services (Audit, Training & Recruitment)",
+  "Staff Management",
+  "NEMA Environmental Impact Assessment Audits",
+]
+
+const sectionEase = [0.22, 1, 0.36, 1] as const
 
 export function ServicesSection({ standalone = false }: { standalone?: boolean }) {
-  const MainHeading = standalone ? "h1" : "h2"
+  const { ref, style } = useSectionParallax<HTMLElement>(14)
+  void standalone
 
   return (
     <section
-      id="capabilities"
-      aria-labelledby="capabilities-title"
-      className="bg-white"
+      ref={ref}
+      id="services"
+      aria-labelledby="services-heading"
+      className="scroll-mt-24 overflow-hidden bg-[#F7F8F6]"
     >
-      <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+      <motion.div
+        style={style}
+        className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16 lg:px-12 lg:py-20"
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.6, ease: sectionEase }}
+          className="flex items-center gap-5"
+        >
+          <h2
+            id="services-heading"
+            className="font-sans text-3xl font-light uppercase tracking-[0.12em] text-[#183B2B] sm:text-5xl"
+          >
+            Services
+          </h2>
 
-        {/* Section introduction */}
-        <div className="max-w-3xl">
-          <div className="flex items-center gap-3">
-            <span className="h-[3px] w-10 bg-[#A5CE39]" />
-            <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#168447]">
-              What We Do
-            </p>
+          <motion.span
+            aria-hidden="true"
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.75, delay: 0.1, ease: sectionEase }}
+            className="h-px flex-1 origin-left bg-gradient-to-r from-[#168447] via-[#A5CE39] to-[#168447]/25"
+          />
+        </motion.div>
+
+        <div className="mt-6 border-t border-[#DDE2DD] pt-6">
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.55, delay: 0.08, ease: sectionEase }}
+            className="max-w-3xl text-base leading-7 text-[#2F473A] sm:text-lg sm:leading-8"
+          >
+            Summit Lab Training &amp; Consultancy provides professional training and consultancy
+            services designed to strengthen individual capabilities and support organisational
+            needs. Our services include:
+          </motion.p>
+
+          <div className="mt-7 grid gap-5 lg:grid-cols-2">
+            <motion.article
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.6, delay: 0.12, ease: sectionEase }}
+              className="group relative border border-[#DDE2DD] border-t-4 border-t-[#168447] bg-white p-5 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#168447]/40 hover:shadow-md sm:p-7"
+            >
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-[#A5CE39] transition-transform duration-500 ease-out group-hover:scale-x-100" />
+
+              <h3 className="font-sans text-sm font-bold uppercase tracking-[0.14em] text-[#168447] transition-colors duration-300 group-hover:text-[#183B2B]">
+                Our Training Includes:
+              </h3>
+
+              <ul className="mt-4 divide-y divide-[#E7ECE7] text-sm leading-6 text-[#52665A] sm:text-base">
+                {trainingItems.map((item, idx) => (
+                  <motion.li
+                    key={item}
+                    initial={{ opacity: 0, x: -10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.45, delay: 0.18 + idx * 0.06, ease: sectionEase }}
+                    className={`group/item flex items-center gap-3 transition-all duration-300 ease-out hover:translate-x-1.5 hover:text-[#183B2B] ${idx === 0 ? "pb-2.5" : idx === trainingItems.length - 1 ? "pt-2.5" : "py-2.5"}`}
+                  >
+                    <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#168447] transition-all duration-300 group-hover/item:scale-125 group-hover/item:bg-[#A5CE39]" />
+                    <span>{item}</span>
+                  </motion.li>
+                ))}
+              </ul>
+            </motion.article>
+
+            <motion.article
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.6, delay: 0.2, ease: sectionEase }}
+              className="group relative border border-[#DDE2DD] border-t-4 border-t-[#A5CE39] bg-white p-5 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#A5CE39]/60 hover:shadow-md sm:p-7"
+            >
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-[#168447] transition-transform duration-500 ease-out group-hover:scale-x-100" />
+
+              <h3 className="font-sans text-sm font-bold uppercase tracking-[0.14em] text-[#168447] transition-colors duration-300 group-hover:text-[#183B2B]">
+                Other Services Include:
+              </h3>
+
+              <ul className="mt-4 divide-y divide-[#E7ECE7] text-sm leading-6 text-[#52665A] sm:text-base">
+                {otherServicesItems.map((item, idx) => (
+                  <motion.li
+                    key={item}
+                    initial={{ opacity: 0, x: -10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.45, delay: 0.22 + idx * 0.05, ease: sectionEase }}
+                    className={`group/item flex items-center gap-3 transition-all duration-300 ease-out hover:translate-x-1.5 hover:text-[#183B2B] ${idx === 0 ? "pb-2.5" : idx === otherServicesItems.length - 1 ? "pt-2.5" : "py-2.5"}`}
+                  >
+                    <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#A5CE39] transition-all duration-300 group-hover/item:scale-125 group-hover/item:bg-[#168447]" />
+                    <span>{item}</span>
+                  </motion.li>
+                ))}
+              </ul>
+            </motion.article>
           </div>
-
-          <MainHeading
-            id="capabilities-title"
-            className="section-title mt-5 text-[#292D2B]"
-          >
-            Practical Solutions.
-            <span className="block text-[#168447]">
-              Meaningful Organisational Growth.
-            </span>
-          </MainHeading>
-
-          <p className="mt-6 max-w-2xl text-base leading-8 text-[#626B65] sm:text-lg">
-            We support organisations through tailored training, professional
-            consultancy and research solutions designed around their people,
-            priorities and operational needs.
-          </p>
         </div>
-
-        {/* Service cards */}
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {capabilities.map((capability) => (
-            <CapabilityCard
-              key={capability.title}
-              {...capability}
-            />
-          ))}
-        </div>
-
-        {/* Closing statement */}
-        <div className="mt-12 flex flex-col gap-5 border-t border-[#E5EAE6] pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="max-w-2xl text-sm leading-7 text-[#626B65] sm:text-base">
-            Every organisation is different. We take the time to understand
-            your needs and deliver solutions that make a practical difference.
-          </p>
-
-          <a
-            href={routes.contact}
-            className="inline-flex shrink-0 items-center gap-2 text-sm font-bold text-[#168447] transition-colors hover:text-[#A5CE39]"
-          >
-            Talk to Our Team
-            <ArrowRight size={17} />
-          </a>
-        </div>
-
-      </div>
+      </motion.div>
     </section>
-  );
+  )
 }

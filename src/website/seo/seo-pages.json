@@ -21,12 +21,6 @@
       "sitemap": true
     },
     {
-      "path": "/partners",
-      "title": "Summit Lab Clients & Partners | Organisations We Work With",
-      "description": "Explore the organisations represented in Summit Lab's client portfolio across infrastructure, government, technology and professional services.",
-      "sitemap": true
-    },
-    {
       "path": "/gallery",
       "title": "Summit Lab Gallery | Training Programmes and Professional Activities",
       "description": "View photographs, videos and albums highlighting Summit Lab programmes, training and professional activities.",
@@ -40,9 +34,9 @@
     },
     {
       "path": "/trainings",
-      "title": "Professional Training Programmes | Summit Lab",
-      "description": "Explore Summit Lab's practical professional training programmes for individuals, teams and organisations.",
-      "sitemap": true
+      "title": "Training Programme | Summit Lab",
+      "description": "Explore programme details from Summit Lab Training & Consultancy.",
+      "sitemap": false
     },
     {
       "path": "/consultancy",

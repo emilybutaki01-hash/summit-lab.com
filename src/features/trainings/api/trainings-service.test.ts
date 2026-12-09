@@ -9,6 +9,8 @@ afterEach(() => {
 
 const programme = {
   id: "c62407ca-995f-4164-8158-0668f56db591",
+  categoryId: "c44c7e21-544c-4c33-aa7d-13b9d1c01021",
+  departmentId: "39a2bb33-f3a1-4fa2-b019-7b6dc9082e10",
   title: "Public training",
   summary: "A short introduction",
   description: "Training details",
@@ -154,6 +156,8 @@ describe("trainingsService", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const values = {
+      categoryId: programme.categoryId,
+      departmentId: programme.departmentId,
       title: programme.title,
       shortDescription: programme.summary,
       description: programme.description,
@@ -175,6 +179,8 @@ describe("trainingsService", () => {
       new RegExp(`/api/v1/admin/training/programmes/${programme.id}$`),
     );
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
+      categoryId: programme.categoryId,
+      departmentId: programme.departmentId,
       title: programme.title,
       summary: programme.summary,
       description: programme.description,

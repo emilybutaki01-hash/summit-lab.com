@@ -1,19 +1,29 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, Pencil } from "lucide-react";
 
+import { Button } from "@/shared/components/ui/button";
 import type { Training } from "@/features/trainings/types";
+import type { TrainingStatus } from "@/features/trainings/types";
+import TrainingPublicationDialog from "@/features/trainings/components/TrainingPublicationDialog";
 import TrainingStatusBadge from "@/features/trainings/components/TrainingStatusBadge";
 import { routes } from "@/config/routes.config";
 
 interface TrainingTableProps {
   trainings: Training[];
   canUpdate: boolean;
+  updating: boolean;
+  onPublicationChange: (training: Training, status: TrainingStatus) => Promise<boolean>;
 }
 
 export default function TrainingTable({
   trainings,
   canUpdate,
+  updating,
+  onPublicationChange,
 }: TrainingTableProps) {
+  const [selectedTraining, setSelectedTraining] = useState<Training | null>(null);
+
   if (trainings.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-gray-300 bg-white p-12 text-center">
@@ -70,6 +80,17 @@ export default function TrainingTable({
 
                 <td className="px-6 py-4">
                   <div className="flex justify-end gap-2">
+                  {canUpdate && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={updating}
+                      onClick={() => setSelectedTraining(training)}
+                    >
+                      {training.status === "DRAFT" ? "Publish" : "Unpublish"}
+                    </Button>
+                  )}
                     <Link
                       to={routes.previewTrainingFor(training.id)}
                       title="Preview"
@@ -95,6 +116,16 @@ export default function TrainingTable({
           </tbody>
         </table>
       </div>
+      <TrainingPublicationDialog
+        training={selectedTraining}
+        loading={updating}
+        onCancel={() => setSelectedTraining(null)}
+        onConfirm={() => {
+            if (!selectedTraining) return Promise.resolve(false);
+            const nextStatus = selectedTraining.status === "DRAFT" ? "PUBLISHED" : "DRAFT";
+            return onPublicationChange(selectedTraining, nextStatus);
+        }}
+      />
     </div>
   );
 }

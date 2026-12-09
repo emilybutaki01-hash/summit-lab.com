@@ -68,6 +68,8 @@ export default function TrainingEditPage() {
   return (
     <TrainingForm
       initialValues={{
+        categoryId: training.categoryId,
+        departmentId: training.departmentId,
         title: training.title,
         shortDescription: training.shortDescription,
         description: training.description,

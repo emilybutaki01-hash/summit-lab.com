@@ -186,6 +186,27 @@ function ServicesTab({ services, categories, canCreate, canUpdate, onChanged }: 
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save service.") }
   }
 
+  async function changePublication(service: ConsultingService, published: boolean) {
+    setError("")
+    try {
+      await consultingService.updateService(service.id, {
+        categoryId: service.categoryId,
+        departmentId: service.departmentId,
+        title: service.title,
+        summary: service.summary ?? undefined,
+        description: service.description,
+        objectives: service.objectives ?? undefined,
+        scope: service.scope ?? undefined,
+        requirements: service.requirements ?? undefined,
+        featured: service.featured,
+        published,
+      })
+      await onChanged()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update service publication status.")
+    }
+  }
+
   const inputClass = "mt-2 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
   return (
     <div className="space-y-4">
@@ -199,7 +220,7 @@ function ServicesTab({ services, categories, canCreate, canUpdate, onChanged }: 
       {categoryForm && <form onSubmit={saveCategory} className="grid gap-3 rounded-xl border bg-white p-5 sm:grid-cols-3"><label className="text-sm font-medium">Name *<input name="name" required maxLength={120} className={inputClass} /></label><label className="text-sm font-medium">Description<textarea name="description" maxLength={600} className={inputClass} /></label><label className="text-sm font-medium">Display order<input name="displayOrder" type="number" defaultValue={0} className={inputClass} /></label><button className="h-10 self-end rounded-lg bg-[#168447] px-4 text-sm font-semibold text-white">Create category</button></form>}
       {showForm && <form onSubmit={saveService} className="grid gap-4 rounded-xl border bg-white p-5 md:grid-cols-2"><label className="text-sm font-medium">Title *<input name="title" required maxLength={180} className={inputClass} /></label><label className="text-sm font-medium">Category<select name="categoryId" className={inputClass}><option value="">No category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label className="text-sm font-medium md:col-span-2">Summary<textarea name="summary" maxLength={500} className={inputClass} /></label><label className="text-sm font-medium md:col-span-2">Description *<textarea name="description" required rows={5} className={inputClass} /></label><label className="text-sm font-medium">Objectives<textarea name="objectives" className={inputClass} /></label><label className="text-sm font-medium">Scope<textarea name="scope" className={inputClass} /></label><label className="text-sm font-medium">Requirements<textarea name="requirements" className={inputClass} /></label><div className="flex items-center gap-6 self-end"><label className="text-sm"><input type="checkbox" name="featured" className="mr-2" />Featured</label><label className="text-sm"><input type="checkbox" name="published" className="mr-2" />Published</label></div><button className="h-11 rounded-lg bg-[#168447] px-5 text-sm font-semibold text-white md:col-span-2">Save service</button></form>}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-        <table className="w-full text-left text-sm"><thead className="border-b bg-gray-50 text-gray-500"><tr><th className="px-5 py-3">Service</th><th className="px-5 py-3">Category</th><th className="px-5 py-3">Visibility</th></tr></thead><tbody className="divide-y">{services.map((service) => <tr key={service.id}><td className="px-5 py-4"><p className="font-semibold">{service.title}</p><p className="mt-1 text-xs text-gray-500">{service.slug}</p></td><td className="px-5 py-4">{service.categoryName || "-"}</td><td className="px-5 py-4">{service.published ? "Published" : "Draft"}</td></tr>)}</tbody></table>
+        <table className="w-full text-left text-sm"><thead className="border-b bg-gray-50 text-gray-500"><tr><th className="px-5 py-3">Service</th><th className="px-5 py-3">Category</th><th className="px-5 py-3">Visibility</th><th className="px-5 py-3">Actions</th></tr></thead><tbody className="divide-y">{services.map((service) => <tr key={service.id}><td className="px-5 py-4"><p className="font-semibold">{service.title}</p><p className="mt-1 text-xs text-gray-500">{service.slug}</p></td><td className="px-5 py-4">{service.categoryName || "-"}</td><td className="px-5 py-4">{service.published ? "Published" : "Draft"}</td><td className="px-5 py-4">{canUpdate && <button type="button" onClick={() => void changePublication(service, !service.published)} className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold hover:bg-gray-50">{service.published ? "Unpublish" : "Publish"}</button>}</td></tr>)}</tbody></table>
         {services.length === 0 && <p className="p-10 text-center text-gray-500">No consultancy services found.</p>}
       </div>
     </div>

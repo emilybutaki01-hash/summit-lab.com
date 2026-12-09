@@ -46,7 +46,7 @@ export default function ArticleDetailPage() {
     .slice(0, 3);
 
   return (
-    <article className="mx-auto max-w-[780px] bg-white px-5 pb-16 pt-12 text-[#292D2B] sm:px-7 sm:pt-16">
+    <article className="mx-auto max-w-[900px] bg-white px-5 pb-20 pt-14 text-[#292D2B] sm:px-8 sm:pt-20">
       <Link
         to={routes.blog}
         className="text-sm font-medium text-[#126C39] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#168447]"
@@ -56,7 +56,7 @@ export default function ArticleDetailPage() {
 
       <header className="mt-8">
         <CategoryLabel article={currentArticle} />
-        <h1 className="page-title mt-3">
+        <h1 className="page-title mt-3 font-sans font-light uppercase">
           {currentArticle.title}
         </h1>
         <ArticleByline article={currentArticle} className="mt-5 text-base" />

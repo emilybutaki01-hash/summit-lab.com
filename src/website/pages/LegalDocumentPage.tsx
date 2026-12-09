@@ -197,7 +197,7 @@ export function LegalDocumentPage({
   }, [documentInfo.source]);
 
   return (
-    <main className="legal-document-page flex-1 bg-[#F7FAF6] px-4 py-10 sm:px-6 sm:py-14 print:bg-white print:px-0 print:py-0">
+    <main className="legal-document-page flex-1 bg-[#F7F8F6] px-4 py-12 sm:px-6 sm:py-16 print:bg-white print:px-0 print:py-0">
       <div className="mx-auto max-w-4xl">
         <div className="legal-document-actions flex flex-wrap items-center justify-between gap-4 print:hidden">
           <Link
@@ -217,7 +217,7 @@ export function LegalDocumentPage({
           </a>
         </div>
 
-        <article className="mt-6 rounded-2xl bg-white px-5 py-8 shadow-sm ring-1 ring-[#183B2B]/10 sm:px-10 sm:py-11 print:mt-0 print:rounded-none print:px-0 print:py-0 print:shadow-none print:ring-0">
+        <article className="mt-6 border-y border-[#DDE2DD] bg-white px-5 py-8 sm:px-10 sm:py-11 print:mt-0 print:border-0 print:px-0 print:py-0">
           {loadError ? (
             <div
               role="alert"
@@ -229,7 +229,7 @@ export function LegalDocumentPage({
           ) : document ? (
             <>
               <header className="mb-8 border-b border-[#E5EAE6] pb-6 sm:mb-10 sm:pb-8">
-                <h1 className="page-title mt-3 text-[#183B2B]">
+                <h1 className="page-title mt-3 font-sans font-light uppercase text-[#183B2B]">
                   {document.title}
                 </h1>
                 <p className="mt-3 text-sm font-semibold uppercase tracking-[0.12em] text-[#168447] print:tracking-normal">

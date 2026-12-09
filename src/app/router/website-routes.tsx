@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import type { RouteObject } from "react-router-dom";
+import { Navigate, type RouteObject } from "react-router-dom";
 
 import { routes } from "@/config/routes.config";
 import { RouteSuspense } from "./RouteSuspense";
@@ -25,10 +25,6 @@ const PublicSurvey = lazy(() =>
   )
 );
 
-const TrainingsPage = lazy(() =>
-  import("@/website/pages/TrainingsPage")
-);
-
 const PublicTrainingDetailPage = lazy(() =>
   import("@/website/pages/PublicTrainingDetailPage")
 );
@@ -39,10 +35,6 @@ const GalleryPage = lazy(() =>
 
 const ConsultancyPage = lazy(() =>
   import("@/website/pages/ConsultancyPage")
-);
-
-const PartnersPage = lazy(() =>
-  import("@/website/pages/PartnersPage")
 );
 
 const LegalDocumentPage = lazy(() =>
@@ -63,6 +55,10 @@ const VisitorTracker = lazy(() =>
 
 const ArticleDetailPage = lazy(() =>
   import("@/features/blog/pages/public/ArticleDetailPage")
+);
+
+const EventsUpdatesPage = lazy(() =>
+  import("@/website/pages/EventsUpdatesPage")
 );
 
 const WebsiteLayout = lazy(() =>
@@ -123,6 +119,16 @@ export const websiteRoutes: RouteObject[] = [
       </RouteSuspense>
     ),
   },
+  {
+    path: routes.eventsUpdates,
+    element: (
+      <RouteSuspense>
+        <WebsiteLayout>
+          <EventsUpdatesPage />
+        </WebsiteLayout>
+      </RouteSuspense>
+    ),
+  },
 
   {
     path: routes.publicSurvey,
@@ -144,14 +150,8 @@ export const websiteRoutes: RouteObject[] = [
   },
 
   {
-    path: "/trainings",
-    element: (
-      <RouteSuspense>
-        <WebsiteLayout>
-          <TrainingsPage />
-        </WebsiteLayout>
-      </RouteSuspense>
-    ),
+    path: routes.legacyTrainings,
+    element: <Navigate to={`${routes.home}#home-trainings`} replace />,
   },
   {
     path: routes.publicTraining,
@@ -205,13 +205,7 @@ export const websiteRoutes: RouteObject[] = [
   },
   {
     path: routes.partners,
-    element: (
-      <RouteSuspense>
-        <WebsiteLayout>
-          <PartnersPage />
-        </WebsiteLayout>
-      </RouteSuspense>
-    ),
+    element: <Navigate to={`${routes.home}#clients`} replace />,
   },
   {
     path: routes.privacyPolicy,

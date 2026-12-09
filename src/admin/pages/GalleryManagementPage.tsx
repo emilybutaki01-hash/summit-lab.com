@@ -75,6 +75,7 @@ export default function GalleryManagementPage() {
   const canDeleteAlbum = hasPermission(PERMISSIONS.GALLERY_DELETE)
   const canCreateImage = hasPermission(PERMISSIONS.GALLERY_CREATE)
   const canUpdateImage = hasPermission(PERMISSIONS.GALLERY_UPDATE)
+  const canPublishImage = hasPermission(PERMISSIONS.GALLERY_PUBLISH)
   const canDeleteImage = hasPermission(PERMISSIONS.GALLERY_DELETE)
   const canViewVideos = hasPermission(PERMISSIONS.VIDEO_VIEW)
   const canCreateVideo = hasPermission(PERMISSIONS.VIDEO_CREATE)
@@ -222,6 +223,20 @@ export default function GalleryManagementPage() {
     if (nextStatus) await runAction(() => galleryService.setVideoStatus(videoId, nextStatus))
   }
 
+  async function changeImageStatus(image: GalleryImage, nextStatus: GalleryPublicationStatus) {
+    await runAction(() => galleryService.updateImage(image.id, {
+      albumId: image.albumId ?? undefined,
+      categoryId: image.categoryId ?? undefined,
+      title: image.title,
+      caption: image.caption,
+      description: image.description,
+      altText: image.altText,
+      featured: image.featured ?? false,
+      displayOrder: image.displayOrder ?? 0,
+      status: nextStatus,
+    }))
+  }
+
   const showError = error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>
 
   return (
@@ -360,8 +375,9 @@ export default function GalleryManagementPage() {
                   {images.length ? <ul className="divide-y">{images.map((image) => (
                     <li key={image.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                       <div className="flex items-center gap-3">{image.media?.secureUrl && <img src={image.media.secureUrl} alt={image.altText} className="size-14 rounded object-cover" />}<div><p className="font-medium">{image.title || image.altText}</p><p className="mt-1 text-xs text-muted-foreground">{image.status} · {image.albumTitle || "Unassigned"}</p></div></div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         {canUpdateImage && <ActionButton label="Edit" onClick={() => setEditingImage(image)} />}
+                        {canPublishImage && image.status !== "PUBLISHED" && <Button size="sm" disabled={saving} onClick={() => void changeImageStatus(image, "PUBLISHED")}>Publish</Button>}
                         {canDeleteImage && <Button size="sm" variant="destructive" disabled={saving} onClick={() => window.confirm("Delete this image?") && void runAction(() => galleryService.deleteImage(image.id))}><Trash2 /> Delete</Button>}
                       </div>
                     </li>

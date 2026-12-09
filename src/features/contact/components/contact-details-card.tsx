@@ -1,13 +1,15 @@
 import { CONTACT_DETAILS } from "../constants"
+import { useWebsitePreferences } from "@/website/context/WebsitePreferences"
 
 const LINK_CLASS =
   "text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 
 export function ContactDetailsCard() {
+  const { t } = useWebsitePreferences()
   return (
     <aside
       aria-label="Summit Lab contact details"
-      className="relative overflow-hidden rounded-3xl bg-[#0B4A35] p-7 text-white shadow-xl shadow-[#0f4a30]/20 sm:p-9"
+      className="relative overflow-hidden bg-[#1D2220] p-7 text-white sm:p-9"
     >
       <svg aria-hidden="true" viewBox="0 0 600 200" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 w-full">
         <path fill="#12684a" fillOpacity="0.55" d="M0 90C120 40 240 140 380 100S540 40 600 80V200H0Z" />
@@ -21,11 +23,11 @@ export function ContactDetailsCard() {
         <address className="space-y-6 pb-12 not-italic">
           {CONTACT_DETAILS.map((detail) => (
             <div key={detail.label} className="flex gap-4">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-[#E6F5EA] ring-1 ring-white/20">
+              <span className="grid size-11 shrink-0 place-items-center border border-white/20 bg-white/5 text-[#A5CE39]">
                 <detail.icon aria-hidden="true" className="size-5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/70">{detail.label}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/70">{t(detail.label)}</p>
                 {"links" in detail ? (
                   <div className="mt-1 flex flex-wrap gap-x-2 text-[15px] leading-relaxed">
                     {detail.links.map(({ value, href }, index) => (

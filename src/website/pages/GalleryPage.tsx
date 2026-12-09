@@ -103,20 +103,20 @@ function GalleryIndex() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F7FAF7] text-[#292D2B]">
-      <header className="bg-[#183B2B] px-5 py-14 text-white sm:px-8 sm:py-20">
+    <main className="min-h-screen bg-white text-[#292D2B]">
+      <header className="bg-[#1D2220] px-5 py-16 text-white sm:px-8 sm:py-24">
         <div className="mx-auto max-w-7xl">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A5CE39]">
             Summit Lab
           </p>
-          <h1 className="page-title mt-3 font-serif text-white">Gallery</h1>
+          <h1 className="page-title mt-3 font-sans font-light uppercase text-white">Gallery</h1>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80">
             Highlights and moments from Summit Lab programmes and events.
           </p>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl space-y-8 px-5 py-12 sm:px-8">
+      <div className="mx-auto max-w-7xl space-y-8 px-5 py-14 sm:px-8 sm:py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <nav aria-label="Gallery content" className="flex flex-wrap gap-2">
             {(["albums", "images", "videos"] as const).map((item) => (
@@ -183,7 +183,7 @@ function GalleryIndex() {
 function AlbumList({ albums }: { albums: GalleryAlbum[] }) {
   if (!albums.length) return <EmptyGalleryMessage />;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
       {albums.map((album) => (
         <article key={album.id} className="rounded-xl border border-[#DFE8E0] bg-white p-5">
           <p className="text-xs font-medium text-[#52665A]">{album.categoryName || "Gallery album"}</p>
@@ -206,7 +206,7 @@ function AlbumList({ albums }: { albums: GalleryAlbum[] }) {
 function ImageList({ images }: { images: GalleryImage[] }) {
   if (!images.length) return <EmptyGalleryMessage />;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
       {images.map((image) => <GalleryImageCard key={image.id} image={image} />)}
     </div>
   );
@@ -217,7 +217,7 @@ function VideoList({ videos }: { videos: GalleryVideo[] }) {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       {videos.map((video) => (
-        <article key={video.id} className="overflow-hidden rounded-xl border border-[#DFE8E0] bg-white">
+        <article key={video.id} className="overflow-hidden border-t border-[#DFE8E0] bg-white">
           <iframe
             src={video.embedUrl}
             title={video.title || "Summit Lab video"}
@@ -263,7 +263,7 @@ function GalleryAlbumDetail({ slug }: { slug: string }) {
   }, [slug]);
 
   return (
-    <main className="min-h-screen bg-[#F7FAF7] px-5 py-10 text-[#292D2B] sm:px-8">
+    <main className="min-h-screen bg-white px-5 py-12 text-[#292D2B] sm:px-8 sm:py-16">
       <div className="mx-auto max-w-7xl">
         <Link to={routes.gallery} className="text-sm font-semibold text-[#183B2B] underline underline-offset-4">
           Back to gallery
@@ -277,7 +277,7 @@ function GalleryAlbumDetail({ slug }: { slug: string }) {
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#52665A]">
               {album.categoryName || "Gallery album"}
             </p>
-            <h1 className="page-title mt-2 font-serif text-[#183B2B]">{album.title}</h1>
+            <h1 className="page-title mt-2 font-sans font-light uppercase text-[#183B2B]">{album.title}</h1>
             {album.description && (
               <p className="mt-4 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-[#52665A]">
                 {album.description}
@@ -300,7 +300,7 @@ function GalleryAlbumDetail({ slug }: { slug: string }) {
 function GalleryImageCard({ image }: { image: GalleryImage }) {
   if (!image.media?.secureUrl) {
     return (
-      <figure className="rounded-xl border border-[#DFE8E0] bg-white p-4 text-sm text-[#52665A]">
+      <figure className="border-t border-[#DFE8E0] bg-white p-4 text-sm text-[#52665A]">
         Image unavailable
       </figure>
     );
@@ -308,7 +308,7 @@ function GalleryImageCard({ image }: { image: GalleryImage }) {
   const altText = image.altText || image.title || image.caption || "Summit Lab gallery image";
 
   return (
-    <figure className="overflow-hidden rounded-xl border border-[#DFE8E0] bg-white">
+    <figure className="group overflow-hidden border-t border-[#DFE8E0] bg-white">
       <img
         src={image.media.secureUrl}
         alt={altText}

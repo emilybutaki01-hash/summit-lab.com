@@ -55,14 +55,14 @@ export function PublicSurveyCatalogPage() {
 
   return (
     <main>
-      <section className="border-b border-[#DDE8DD] bg-[#F1F7F0]">
+      <section className="border-b border-[#DDE2DD] bg-[#F7F8F6]">
         <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-12">
           <div className="max-w-3xl">
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#168447]">Summit Lab Research</p>
-            <h1 className="page-title mt-3 font-serif text-[#183B2B]">
+            <h1 className="page-title mt-3 font-sans font-light uppercase text-[#183B2B]">
               Research &amp; Business Intelligence
             </h1>
-            <h2 className="section-title mt-6 font-serif text-[#183B2B]">
+            <h2 className="section-title mt-6 font-sans font-light uppercase text-[#183B2B]">
               Turning Questions Into Meaningful Information
             </h2>
             <div className="mt-5 space-y-4 text-base leading-7 text-[#52665A]">
@@ -87,7 +87,7 @@ export function PublicSurveyCatalogPage() {
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16 lg:px-12">
           <div className="max-w-2xl">
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#168447]">Our Research Services</p>
-            <h2 id="research-services-title" className="section-title mt-3 font-serif text-[#183B2B]">
+            <h2 id="research-services-title" className="section-title mt-3 font-sans font-light uppercase text-[#183B2B]">
               What our research services address
             </h2>
           </div>
@@ -158,7 +158,7 @@ export function PublicSurveyCatalogPage() {
             </div>
             <div className="max-w-3xl">
               <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#168447]">Evidence for better decisions</p>
-              <h2 id="research-findings-title" className="section-title mt-2 font-serif text-[#183B2B]">
+              <h2 id="research-findings-title" className="section-title mt-2 font-sans font-light uppercase text-[#183B2B]">
                 Research Findings
               </h2>
               <p className="mt-4 leading-7 text-[#52665A]">
@@ -179,7 +179,7 @@ export function PublicSurveyCatalogPage() {
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16 lg:px-12">
           <div className="max-w-2xl">
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#168447]">Take part</p>
-            <h2 id="public-surveys-title" className="section-title mt-3 font-serif text-[#183B2B]">
+            <h2 id="public-surveys-title" className="section-title mt-3 font-sans font-light uppercase text-[#183B2B]">
               Share your perspective
             </h2>
             <p className="mt-3 leading-7 text-[#52665A]">

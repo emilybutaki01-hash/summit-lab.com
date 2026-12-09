@@ -31,8 +31,8 @@ export function EnquiryForm() {
   }, [submission.status])
 
   return (
-    <div className="rounded-3xl border border-[#0f4a30]/15 bg-white/90 p-6 shadow-lg shadow-[#0f4a30]/10 sm:p-8 lg:p-10">
-      <h2 id={id("title")} className="section-title font-serif text-[#0f4a30]">Enquiry form</h2>
+    <div className="border border-[#DDE2DD] bg-white p-6 sm:p-8 lg:p-10">
+      <h2 id={id("title")} className="section-title font-sans font-light uppercase text-[#0f4a30]">Enquiry form</h2>
 
       {submission.status === "success" ? (
         <div

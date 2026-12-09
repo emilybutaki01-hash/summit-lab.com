@@ -1,15 +1,17 @@
 import { HeroSection } from "@/website/sections/HeroSection";
-import { AboutSection } from "@/website/sections/AboutSection";
+import { WhoWeAreSection } from "@/website/sections/WhoWeAreSection";
+import { OurServicesSection } from "@/website/sections/OurServicesSection";
 import { ClientsSection } from "@/website/sections/ClientsSection";
-import { ServicesSection } from "@/website/sections/ServicesSection";
+import { CalendarUpdatesSection } from "@/website/sections/CalendarUpdatesSection";
 
 export function CorporateHomePage() {
   return (
-    <>
+    <div className="parallax-region">
       <HeroSection />
-      <ServicesSection />
-      <AboutSection />
+      <WhoWeAreSection />
+      <OurServicesSection />
       <ClientsSection />
-    </>
+      <CalendarUpdatesSection />
+    </div>
   );
 }

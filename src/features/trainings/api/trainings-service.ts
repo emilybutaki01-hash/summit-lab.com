@@ -15,6 +15,8 @@ const PUBLIC_OPTIONS = {
 } as const;
 
 interface TrainingRequest {
+  categoryId?: string;
+  departmentId?: string;
   title: string;
   summary: string;
   description: string;
@@ -89,6 +91,8 @@ function normalizeTraining(value: unknown): Training {
 
   return {
     id: String(id),
+    categoryId: optionalString(record.categoryId, "category ID") || undefined,
+    departmentId: optionalString(record.departmentId, "department ID") || undefined,
     title: requiredString(record.title, "title"),
     shortDescription: optionalString(record.summary, "summary"),
     description: requiredString(record.description, "description"),
@@ -142,6 +146,8 @@ async function listPages(path: string, publicRequest: boolean): Promise<Training
 
 function toRequest(values: TrainingFormValues): TrainingRequest {
   return {
+    ...(values.categoryId ? { categoryId: values.categoryId } : {}),
+    ...(values.departmentId ? { departmentId: values.departmentId } : {}),
     title: values.title,
     summary: values.shortDescription,
     description: values.description,

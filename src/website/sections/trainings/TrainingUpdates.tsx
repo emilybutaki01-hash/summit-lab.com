@@ -1,13 +1,47 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { trainingsService } from "@/features/trainings/api/trainings-service";
 import type { Training } from "@/features/trainings/types";
-import { routes } from "@/config/routes.config";
 
-export default function TrainingUpdates() {
+const PREVIEW_LENGTH = 220;
+const ease = [0.22, 1, 0.36, 1] as const;
+
+const toTitleCase = (value: string) =>
+  value.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, prefix, character) => `${prefix}${character.toUpperCase()}`);
+
+export function getTrainingPreview(
+  training: Pick<Training, "shortDescription" | "description">,
+) {
+  const content = training.shortDescription.trim() || training.description.trim();
+  if (content.length <= PREVIEW_LENGTH) return content;
+
+  const excerpt = content.slice(0, PREVIEW_LENGTH);
+  const lastWordBoundary = excerpt.lastIndexOf(" ");
+  const preview =
+    lastWordBoundary > PREVIEW_LENGTH * 0.65
+      ? excerpt.slice(0, lastWordBoundary)
+      : excerpt;
+
+  return `${preview.trimEnd()}…`;
+}
+
+const deliveryLabels: Record<Training["defaultDeliveryMode"], string> = {
+  ONLINE: "Online",
+  PHYSICAL: "In person",
+  HYBRID: "Hybrid",
+};
+
+export default function TrainingUpdates({ sectionId = "training-programmes" }: { sectionId?: string }) {
   const [trainings, setTrainings] = useState<Training[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedTraining, setSelectedTraining] = useState<Training | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const readMoreButtonRef = useRef<HTMLButtonElement | null>(null);
+  const returnScrollPositionRef = useRef(0);
+  const prefersReducedMotion = useReducedMotion() ?? false;
+  const animate = !prefersReducedMotion;
 
   useEffect(() => {
     let active = true;
@@ -22,7 +56,7 @@ export default function TrainingUpdates() {
           setError(
             cause instanceof Error
               ? cause.message
-              : "Unable to load training programmes."
+              : "Training programmes request failed."
           );
         }
       })
@@ -41,131 +75,309 @@ export default function TrainingUpdates() {
     document.getElementById(targetId)?.scrollIntoView({ block: "start" });
   }, [trainings]);
 
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (selectedTraining && dialog && !dialog.open) dialog.showModal();
+  }, [selectedTraining]);
+
+  const closeDetails = () => dialogRef.current?.close();
+
+  const handleDialogClose = () => {
+    setSelectedTraining(null);
+    window.requestAnimationFrame(() => {
+      readMoreButtonRef.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: returnScrollPositionRef.current, behavior: "auto" });
+    });
+  };
+
   return (
-    <section className="bg-[#EAF8ED] py-10 text-[#082F2A] sm:py-12">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+    <section
+      id={sectionId}
+      className="relative overflow-hidden bg-[#F3F7F3] pb-5 pt-6 text-[#082F2A] sm:pb-6 sm:pt-8"
+    >
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-10 w-full"
+        viewBox="0 0 1440 64"
+        preserveAspectRatio="none"
+      >
+        <path d="M0 0H1440V12C1080 64 360 64 0 12Z" fill="#FFFFFF" />
+      </svg>
+      <div className="relative mx-auto max-w-[1200px] px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#064B3B]">
+          <motion.div
+            initial={animate ? { opacity: 0, y: 20 } : false}
+            whileInView={animate ? { opacity: 1, y: 0 } : undefined}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.6, ease }}
+          >
+            <span className="text-[11px] font-bold tracking-[0.18em] text-[#168447]">
               Training Updates
             </span>
 
-            <h2 className="section-title mt-2 font-serif text-[#064B3B]">
-              Published Training Programmes
-            </h2>
-
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-[#082F2A]">
-              Explore our training programmes and the skills they are designed
-              to build.
+            <p className="parallax-copy mt-3 max-w-2xl text-[#405A4E]">
+              Explore our available training programmes and discover the
+              knowledge, practical skills and professional competencies they are
+              designed to develop.
             </p>
-          </div>
+            <p className="parallax-copy mt-3 max-w-2xl text-[#405A4E]">
+              Whether you are seeking to strengthen existing capabilities or
+              acquire new skills, our published programmes provide information
+              about available learning opportunities.
+            </p>
+          </motion.div>
 
-          <Link
-            to={routes.contact}
-            className="inline-flex items-center text-sm font-semibold text-[#087653] transition-colors hover:text-[#064B3B]"
-          >
-            Enquire About Training
-          </Link>
         </div>
 
         {loading ? (
-          <p role="status" className="mt-8 text-sm text-[#082F2A]">
+          <p role="status" className="parallax-copy mt-8 text-[#082F2A]">
             Loading training programmes...
           </p>
         ) : error ? (
-          <p role="alert" className="mt-8 text-sm font-medium text-[#064B3B]">
-            {error}
-          </p>
+          <div
+            role="status"
+            className="mt-4 rounded-xl border border-[#DCE9DD] bg-[#EAF4EC] px-4 py-4 text-center shadow-sm sm:px-6 sm:py-5"
+          >
+            <p className="parallax-copy font-semibold text-[#004B37]">
+              No training programmes are available at the moment.
+            </p>
+          </div>
         ) : trainings.length === 0 ? (
-          <div className="mt-8 max-w-2xl py-5">
-            <h3 className="font-serif text-xl font-bold text-[#064B3B]">
-              Training information coming soon
+          <div className="mt-4 rounded-xl border border-[#DCE9DD] bg-[#EAF4EC] px-4 py-4 text-center shadow-sm sm:px-6 sm:py-5">
+            <h3 className="parallax-heading-3 text-[#004B37]">
+              No training programmes are available at the moment.
             </h3>
 
-            <p className="mt-2 text-sm leading-6 text-[#082F2A]">
-              Information about upcoming training programmes will be published
-              here. Contact Summit Lab to discuss your training needs or enquire
-              about available programmes.
-            </p>
-
-            <Link
-              to={routes.contact}
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-md bg-[#087653] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#066347]"
-            >
-              Contact Summit Lab
-            </Link>
           </div>
         ) : (
-          <div className="mt-8 space-y-8">
-            {trainings.map((training) => (
-              <article
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {trainings.map((training, index) => (
+              <motion.article
                 key={training.id}
                 id={`training-${training.id}`}
-                className="scroll-mt-24 grid gap-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-8"
+                aria-labelledby={`training-title-${training.id}`}
+                initial={animate ? { opacity: 0, y: 22 } : false}
+                whileInView={animate ? { opacity: 1, y: 0 } : undefined}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{
+                  duration: 0.55,
+                  delay: animate ? index * 0.1 : 0,
+                  ease,
+                }}
+                whileHover={animate ? { y: -4 } : undefined}
+                className="scroll-mt-24 group relative flex flex-col rounded-md bg-white p-5 shadow-sm ring-1 ring-[#DDE7DE] transition-shadow duration-300 hover:shadow-md sm:p-6"
               >
-                <div>
-                  <h3 className="font-serif text-xl font-bold text-[#064B3B]">
-                    {training.title}
+                <div className="flex flex-col items-start">
+                  <span
+                    aria-hidden="true"
+                    className="mb-5 h-1 w-12 rounded-full bg-[#A5CE39]"
+                  />
+                  {training.categoryName && (
+                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#168447]">
+                      {training.categoryName}
+                    </p>
+                  )}
+                  <h3
+                    id={`training-title-${training.id}`}
+                    className="parallax-heading-3 mt-1 uppercase text-[#064B3B]"
+                  >
+                    {toTitleCase(training.title)}
                   </h3>
-                  <dl className="mt-3 space-y-1 text-xs leading-5 text-[#082F2A]">
-                    <div>
-                      <dt className="inline font-semibold">Duration: </dt>
-                      <dd className="inline">{training.durationHours} hours</dd>
-                    </div>
-                    <div>
-                      <dt className="inline font-semibold">Delivery: </dt>
-                      <dd className="inline">{training.defaultDeliveryMode}</dd>
-                    </div>
-                    <div>
-                      <dt className="inline font-semibold">Fee: </dt>
-                      <dd className="inline">
-                        {training.fee === null ? "Contact us" : training.fee.toLocaleString()}
-                      </dd>
-                    </div>
-                  </dl>
+                  <p className="parallax-copy mt-3 text-[#082F2A]">
+                    {getTrainingPreview(training)}
+                  </p>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={(event) => {
+                      returnScrollPositionRef.current = window.scrollY;
+                      readMoreButtonRef.current = event.currentTarget;
+                      setSelectedTraining(training);
+                    }}
+                    className="mt-4 inline-flex min-h-11 items-center font-semibold text-[#087653] underline-offset-4 transition-colors hover:text-[#064B3B] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#168447]"
+                  >
+                    Read more
+                  </button>
                 </div>
-                <div className="space-y-3">
-                  <p className="text-sm leading-6 text-[#082F2A]">
-                    {training.shortDescription}
-                  </p>
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-[#082F2A]">
-                    {training.description}
-                  </p>
-                  {training.objectives && (
-                    <p className="whitespace-pre-wrap text-sm leading-6 text-[#082F2A]">
-                      <strong>Objectives:</strong> {training.objectives}
-                    </p>
-                  )}
-                  {training.learningOutcomes && (
-                    <p className="whitespace-pre-wrap text-sm leading-6 text-[#082F2A]">
-                      <strong>Learning outcomes:</strong> {training.learningOutcomes}
-                    </p>
-                  )}
-                  {training.certificateAwarded && (
-                    <p className="text-sm font-medium text-[#082F2A]">
-                      Certificate awarded on completion
-                    </p>
-                  )}
-                  <div className="flex flex-wrap gap-4">
-                    <Link
-                      to={routes.publicTrainingFor(training.id)}
-                      className="inline-flex items-center text-sm font-semibold text-[#087653] hover:text-[#064B3B]"
-                    >
-                      View programme details
-                    </Link>
-                    <Link
-                      to={routes.contact}
-                      className="inline-flex items-center text-sm font-semibold text-[#087653] hover:text-[#064B3B]"
-                    >
-                      Enquire about this training
-                    </Link>
+                <dl className="mt-6 grid grid-cols-2 content-start gap-x-5 gap-y-3 border-t border-[#E1E9E2] pt-5 text-sm leading-5 text-[#082F2A]">
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-[#52645A]">
+                      Duration
+                    </dt>
+                    <dd className="mt-1">
+                      {training.durationHours}{" "}
+                      {training.durationHours === 1 ? "hour" : "hours"}
+                    </dd>
                   </div>
-                </div>
-              </article>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-[#52645A]">
+                      Delivery
+                    </dt>
+                    <dd className="mt-1">{deliveryLabels[training.defaultDeliveryMode]}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-[#52645A]">
+                      Fee
+                    </dt>
+                    <dd className="mt-1">
+                      {training.fee === null
+                        ? "Contact us"
+                        : training.fee.toLocaleString()}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-[#52645A]">
+                      Certificate
+                    </dt>
+                    <dd className="mt-1">
+                      {training.certificateAwarded ? "Awarded on completion" : "Not included"}
+                    </dd>
+                  </div>
+                </dl>
+              </motion.article>
             ))}
           </div>
         )}
       </div>
+
+      {selectedTraining && (
+        <dialog
+          ref={dialogRef}
+          aria-labelledby={`training-dialog-title-${selectedTraining.id}`}
+          onClose={handleDialogClose}
+          onCancel={(event) => {
+            event.preventDefault();
+            closeDetails();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              closeDetails();
+            }
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeDetails();
+          }}
+          className="fixed inset-0 m-auto max-h-[min(90dvh,48rem)] w-[calc(100%-1rem)] max-w-3xl overflow-hidden border-0 bg-transparent p-0 text-[#082F2A] shadow-2xl backdrop:bg-[#0C2118]/70 sm:w-[calc(100%-2rem)]"
+        >
+          <div className="flex max-h-[min(90dvh,48rem)] flex-col overflow-hidden rounded-lg bg-white">
+            <header className="flex items-start gap-4 border-b border-[#DDE2DD] px-5 py-4 sm:px-7">
+              <button
+                type="button"
+                autoFocus
+                aria-label="Back to Trainings"
+                onClick={closeDetails}
+                className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#087653] transition-colors hover:bg-[#EAF4EC] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#168447]"
+              >
+                <ArrowLeft aria-hidden="true" size={20} />
+              </button>
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#168447]">
+                  Programme details
+                </p>
+                <h2
+                  id={`training-dialog-title-${selectedTraining.id}`}
+                  className="parallax-heading-2 mt-1 uppercase text-[#064B3B]"
+                >
+                  {toTitleCase(selectedTraining.title)}
+                </h2>
+              </div>
+            </header>
+
+            <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-6 sm:px-7 sm:py-7">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-lg bg-[#F3F8F4] p-4 text-sm sm:grid-cols-4 sm:p-5">
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#52645A]">
+                    Duration
+                  </dt>
+                  <dd className="mt-1 font-medium">
+                    {selectedTraining.durationHours}{" "}
+                    {selectedTraining.durationHours === 1 ? "hour" : "hours"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#52645A]">
+                    Delivery
+                  </dt>
+                  <dd className="mt-1 font-medium">
+                    {deliveryLabels[selectedTraining.defaultDeliveryMode]}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#52645A]">
+                    Fee
+                  </dt>
+                  <dd className="mt-1 font-medium">
+                    {selectedTraining.fee === null
+                      ? "Contact us"
+                      : selectedTraining.fee.toLocaleString()}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#52645A]">
+                    Certificate
+                  </dt>
+                  <dd className="mt-1 font-medium">
+                    {selectedTraining.certificateAwarded
+                      ? "Awarded on completion"
+                      : "Not included"}
+                  </dd>
+                </div>
+              </dl>
+
+              {selectedTraining.shortDescription &&
+                selectedTraining.shortDescription !== selectedTraining.description && (
+                  <p className="parallax-copy mt-6 text-[#52645A]">
+                    {selectedTraining.shortDescription}
+                  </p>
+                )}
+
+              <div className="mt-7 space-y-6">
+                <section aria-labelledby="training-dialog-description">
+                  <h3
+                    id="training-dialog-description"
+                    className="parallax-heading-3 text-[#064B3B]"
+                  >
+                    Programme description
+                  </h3>
+                  <p className="parallax-copy mt-2 whitespace-pre-wrap text-[#253B31]">
+                    {selectedTraining.description || selectedTraining.shortDescription}
+                  </p>
+                </section>
+
+                {selectedTraining.objectives && (
+                  <section aria-labelledby="training-dialog-objectives">
+                    <h3
+                      id="training-dialog-objectives"
+                      className="parallax-heading-3 text-[#064B3B]"
+                    >
+                      Objectives
+                    </h3>
+                    <p className="parallax-copy mt-2 whitespace-pre-wrap text-[#253B31]">
+                      {selectedTraining.objectives}
+                    </p>
+                  </section>
+                )}
+
+                {selectedTraining.learningOutcomes && (
+                  <section aria-labelledby="training-dialog-outcomes">
+                    <h3
+                      id="training-dialog-outcomes"
+                      className="parallax-heading-3 text-[#064B3B]"
+                    >
+                      Learning outcomes
+                    </h3>
+                    <p className="parallax-copy mt-2 whitespace-pre-wrap text-[#253B31]">
+                      {selectedTraining.learningOutcomes}
+                    </p>
+                  </section>
+                )}
+              </div>
+            </div>
+          </div>
+        </dialog>
+      )}
+
     </section>
   );
 }
