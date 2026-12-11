@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/shared/components/ui/button";
 
 import { useTrainings } from "@/features/trainings/hooks/use-trainings";
 import { trainingsService } from "@/features/trainings/api/trainings-service";
@@ -94,36 +95,31 @@ export default function TrainingManagementPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Training Management
-          </h1>
-
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Operations</p>
+          <h1 className="page-title mt-1">Training management</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Manage training programmes and public announcements.
           </p>
         </div>
 
         {canCreate && (
-          <Link
-            to={routes.createTraining}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#5b913f] px-5 py-3 text-sm font-semibold text-white hover:bg-[#477630]"
-          >
-            <Plus className="h-4 w-4" />
+          <Button size="lg" render={<Link to={routes.createTraining} />}>
+            <Plus />
             Create training
-          </Link>
+          </Button>
         )}
-      </div>
+      </header>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </p>
       )}
 
       {loading ? (
-        <p role="status" className="text-sm text-gray-500">Loading trainings...</p>
+        <p role="status" className="py-12 text-center text-sm text-muted-foreground">Loading trainings...</p>
       ) : (
         <>
           <TrainingStats trainings={trainings} />

@@ -9,6 +9,7 @@ afterEach(() => {
 
 const programme = {
   id: "c62407ca-995f-4164-8158-0668f56db591",
+  slug: "public-training",
   categoryId: "c44c7e21-544c-4c33-aa7d-13b9d1c01021",
   departmentId: "39a2bb33-f3a1-4fa2-b019-7b6dc9082e10",
   title: "Public training",
@@ -97,7 +98,7 @@ describe("trainingsService", () => {
     expect(onExpired).not.toHaveBeenCalled();
   });
 
-  it("loads public programme details by ID or slug and rejects unpublished records", async () => {
+  it("loads public programme details by slug and rejects unpublished records", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(envelope(programme))
       .mockResolvedValueOnce(envelope({ ...programme, published: false }));
@@ -117,6 +118,57 @@ describe("trainingsService", () => {
     expect(String(fetchMock.mock.calls[1][0])).toMatch(
       /\/api\/v1\/public\/training\/programmes\/draft-programme$/,
     );
+  });
+
+  it("normalizes the updated upcoming session response and submits the documented registration body", async () => {
+    const session = {
+      id: "session-1",
+      programmeId: programme.id,
+      programmeTitle: programme.title,
+      programmeCategoryId: programme.categoryId,
+      programmeCategoryName: programme.categoryName,
+      programmeDescription: programme.description,
+      sessionCode: "SES-1234ABCD",
+      cohortTitle: "August Cohort",
+      facilitatorId: null,
+      facilitatorUsername: null,
+      deliveryMode: "PHYSICAL",
+      venue: "Main Hall",
+      meetingLink: null,
+      startsAt: "2026-08-10T09:00:00Z",
+      endsAt: "2026-08-10T12:30:00Z",
+      durationMinutes: 210,
+      maxCapacity: 30,
+      enrolledCount: 0,
+      status: "OPEN_FOR_REGISTRATION",
+    };
+    const payload = {
+      sessionId: session.id,
+      participantName: "Alex Client",
+      participantEmail: "alex@example.com",
+      participantPhone: "555-0100",
+      organizationName: "Summit Client",
+      jobTitle: "Manager",
+      notes: "Please share access details.",
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(envelope([session]))
+      .mockResolvedValueOnce(csrfResponse())
+      .mockResolvedValueOnce(envelope({ id: "enrolment-1" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(trainingsService.listUpcomingSessions()).resolves.toMatchObject([
+      { durationMinutes: 210, programmeCategoryName: "Leadership", venue: "Main Hall" },
+    ]);
+    await trainingsService.register(payload);
+
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(
+      /\/api\/v1\/public\/training\/sessions\/upcoming$/,
+    );
+    expect(String(fetchMock.mock.calls[2][0])).toMatch(
+      /\/api\/v1\/public\/training\/registrations$/,
+    );
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toEqual(payload);
   });
 
   it("recognizes the status-shaped publication field returned by public DTOs", async () => {

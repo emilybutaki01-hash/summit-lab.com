@@ -18,6 +18,7 @@ export interface ArticleSummary {
   authorNames?: string[];
   publishedAt?: string;
   featured: boolean;
+  readingTimeMinutes?: number;
 }
 
 export interface ArticleDetail extends ArticleSummary {
@@ -42,6 +43,7 @@ export interface ArticleAdmin {
   featured: boolean;
   featuredImageId?: string;
   featuredImageUrl?: string;
+  readingTimeMinutes?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -53,7 +55,7 @@ export interface ArticleCreatePayload {
   categoryId?: string;
   tags?: string;
   featured?: boolean;
-  featuredImageId?: string;
+  featuredImageId?: string | null;
   scheduledPublishAt?: string;
 }
 

@@ -1,8 +1,11 @@
 import { http } from "@/services/api/client";
 import type {
   Training,
+  TrainingEnquiryRequest,
   TrainingFormValues,
   TrainingPage,
+  TrainingRegistrationRequest,
+  TrainingSession,
   TrainingStatus,
 } from "../types";
 
@@ -91,6 +94,7 @@ function normalizeTraining(value: unknown): Training {
 
   return {
     id: String(id),
+    slug: optionalString(record.slug, "slug") || undefined,
     categoryId: optionalString(record.categoryId, "category ID") || undefined,
     departmentId: optionalString(record.departmentId, "department ID") || undefined,
     title: requiredString(record.title, "title"),
@@ -105,6 +109,70 @@ function normalizeTraining(value: unknown): Training {
     featured: record.featured === true,
     status: published ? "PUBLISHED" : "DRAFT",
     categoryName: optionalString(record.categoryName, "category name"),
+  };
+}
+
+function nullableString(value: unknown, field: string): string | null {
+  if (value === null || value === undefined) return null;
+  return requiredString(value, field);
+}
+
+function normalizeSession(value: unknown): TrainingSession {
+  if (!isRecord(value)) {
+    throw new Error("The trainings API returned an invalid session.");
+  }
+  const requiredFields = [
+    "id",
+    "programmeId",
+    "programmeTitle",
+    "programmeDescription",
+    "sessionCode",
+    "cohortTitle",
+    "startsAt",
+    "endsAt",
+  ] as const;
+  for (const field of requiredFields) requiredString(value[field], field);
+
+  const deliveryModes = ["ONLINE", "PHYSICAL", "HYBRID"] as const;
+  const sessionStatuses = [
+    "SCHEDULED",
+    "OPEN_FOR_REGISTRATION",
+    "IN_PROGRESS",
+    "COMPLETED",
+    "CANCELLED",
+  ] as const;
+  if (
+    typeof value.deliveryMode !== "string" ||
+    !deliveryModes.includes(value.deliveryMode as (typeof deliveryModes)[number]) ||
+    typeof value.status !== "string" ||
+    !sessionStatuses.includes(value.status as (typeof sessionStatuses)[number]) ||
+    typeof value.durationMinutes !== "number" ||
+    typeof value.maxCapacity !== "number" ||
+    typeof value.enrolledCount !== "number"
+  ) {
+    throw new Error("The trainings API returned invalid session details.");
+  }
+
+  return {
+    id: requiredString(value.id, "session ID"),
+    programmeId: requiredString(value.programmeId, "programme ID"),
+    programmeTitle: requiredString(value.programmeTitle, "programme title"),
+    programmeCategoryId: nullableString(value.programmeCategoryId, "programme category ID"),
+    programmeCategoryName: nullableString(value.programmeCategoryName, "programme category name"),
+    programmeDescription: requiredString(value.programmeDescription, "programme description"),
+    sessionCode: requiredString(value.sessionCode, "session code"),
+    cohortTitle: requiredString(value.cohortTitle, "cohort title"),
+    facilitatorId: nullableString(value.facilitatorId, "facilitator ID"),
+    facilitatorUsername: nullableString(value.facilitatorUsername, "facilitator name"),
+    deliveryMode: value.deliveryMode as TrainingSession["deliveryMode"],
+    venue: nullableString(value.venue, "venue"),
+    meetingLink: nullableString(value.meetingLink, "meeting link"),
+    startsAt: requiredString(value.startsAt, "session start date"),
+    endsAt: requiredString(value.endsAt, "session end date"),
+    durationMinutes: value.durationMinutes,
+    maxCapacity: value.maxCapacity,
+    enrolledCount: value.enrolledCount,
+    status: value.status as TrainingSession["status"],
   };
 }
 
@@ -169,9 +237,9 @@ export const trainingsService = {
     if (!Array.isArray(value)) throw new Error("The trainings API returned an invalid category list.")
     return value as Array<{ id: string; name: string; slug: string; description?: string; displayOrder: number; active: boolean }>
   },
-  async getPublic(idOrSlug: string): Promise<Training> {
+  async getPublic(slug: string): Promise<Training> {
     const response = await http.get<unknown>(
-      `/public/training/programmes/${encodeURIComponent(idOrSlug)}`,
+      `/public/training/programmes/${encodeURIComponent(slug)}`,
       PUBLIC_OPTIONS,
     )
     const training = normalizeTraining(response)
@@ -180,15 +248,19 @@ export const trainingsService = {
     }
     return training
   },
-  async listUpcomingSessions(): Promise<unknown[]> {
+  async listUpcomingSessions(): Promise<TrainingSession[]> {
     const response = await http.get<unknown[]>("/public/training/sessions/upcoming", PUBLIC_OPTIONS)
-    return (unwrap(response) as unknown[]) ?? []
+    const sessions = unwrap(response);
+    if (!Array.isArray(sessions)) {
+      throw new Error("The trainings API returned an invalid upcoming session list.");
+    }
+    return sessions.map(normalizeSession);
   },
-  async register(payload: unknown): Promise<unknown> {
+  async register(payload: TrainingRegistrationRequest): Promise<unknown> {
     const response = await http.post<unknown>("/public/training/registrations", payload, PUBLIC_OPTIONS)
     return unwrap(response)
   },
-  async submitEnquiry(payload: unknown): Promise<unknown> {
+  async submitEnquiry(payload: TrainingEnquiryRequest): Promise<unknown> {
     const response = await http.post<unknown>("/public/training/enquiries", payload, PUBLIC_OPTIONS)
     return unwrap(response)
   },

@@ -9,9 +9,10 @@ import type { ArticleImageAsset } from '../types';
 interface Props {
   value?: { id: string; url: string } | null;
   onChange: (asset: ArticleImageAsset | null) => void;
+  postId?: string;
 }
 
-export function FeaturedImageUpload({ value, onChange }: Props) {
+export function FeaturedImageUpload({ value, onChange, postId }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [editing, setEditing] = useState(false);
@@ -20,8 +21,15 @@ export function FeaturedImageUpload({ value, onChange }: Props) {
   const upload = async (blob: Blob) => {
     try {
       setUploading(true);
-      const asset = await blogService.adminUploadImage(blob);
-      onChange(asset);
+      if (postId) {
+        const updated = await blogService.adminUploadCover(postId, blob);
+        onChange(updated.featuredImageId && updated.featuredImageUrl
+          ? { id: updated.featuredImageId, url: updated.featuredImageUrl }
+          : null);
+      } else {
+        const asset = await blogService.adminUploadImage(blob);
+        onChange(asset);
+      }
       toast.success('Featured image saved');
     } catch (err: any) {
       toast.error(err?.message ?? 'Upload failed');

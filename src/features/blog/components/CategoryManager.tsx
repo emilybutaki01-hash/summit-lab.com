@@ -8,7 +8,7 @@ import {
   useCreateCategory,
 } from '../hooks/use-blog-taxonomy';
 
-export function CategoryManager() {
+export function CategoryManager({ canCreate = true }: { canCreate?: boolean }) {
   const categories = useAdminCategories();
   const create = useCreateCategory();
   const [name, setName] = useState('');
@@ -26,29 +26,31 @@ export function CategoryManager() {
 
   return (
     <div className="space-y-5">
-      <form
-        className="flex items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        <div className="min-w-0 flex-1">
-          <Label htmlFor="blog-category-name">New category</Label>
-          <Input
-            id="blog-category-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Research & Insights"
-            maxLength={150}
-            className="mt-1"
-          />
-        </div>
-        <Button type="submit" disabled={!name.trim() || busy}>
-          <Plus className="size-4" />
-          {busy ? 'Saving…' : 'Add'}
-        </Button>
-      </form>
+      {canCreate && (
+        <form
+          className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-end"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <Label htmlFor="blog-category-name">New category</Label>
+            <Input
+              id="blog-category-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="e.g. Research & Insights"
+              maxLength={150}
+              className="mt-1"
+            />
+          </div>
+          <Button type="submit" disabled={!name.trim() || busy}>
+            <Plus className="size-4" />
+            {busy ? 'Saving…' : 'Add'}
+          </Button>
+        </form>
+      )}
 
       {categories.isLoading ? (
         <p className="text-sm text-muted-foreground">Loading categories…</p>

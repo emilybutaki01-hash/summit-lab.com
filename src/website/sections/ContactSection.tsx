@@ -1,7 +1,39 @@
+import { useLocation } from "react-router-dom"
 import { ContactDetailsCard } from "@/features/contact/components/contact-details-card"
 import { EnquiryForm } from "@/features/contact/components/enquiry-form"
+import { SERVICE_OPTIONS } from "@/features/contact/constants"
+import { FIELD_LIMITS, type ContactFormValues } from "@/features/contact/lib/validation"
+
+type EnquiryPrefill = Partial<Pick<ContactFormValues, "service" | "subject" | "message">>
+
+function isServiceOption(value: unknown): value is (typeof SERVICE_OPTIONS)[number] {
+  return typeof value === "string" && SERVICE_OPTIONS.some((option) => option === value)
+}
+
+function getEnquiryPrefill(state: unknown): EnquiryPrefill {
+  if (typeof state !== "object" || state === null || !("enquiryPrefill" in state)) {
+    return {}
+  }
+
+  const candidate = state.enquiryPrefill
+  if (typeof candidate !== "object" || candidate === null) return {}
+
+  const values = candidate as Record<string, unknown>
+  return {
+    ...(isServiceOption(values.service) ? { service: values.service } : {}),
+    ...(typeof values.subject === "string"
+      ? { subject: values.subject.slice(0, FIELD_LIMITS.subject) }
+      : {}),
+    ...(typeof values.message === "string"
+      ? { message: values.message.slice(0, FIELD_LIMITS.message) }
+      : {}),
+  }
+}
 
 export function ContactSection() {
+  const location = useLocation()
+  const enquiryPrefill = getEnquiryPrefill(location.state)
+
   return (
     <section
       id="contact"
@@ -29,7 +61,9 @@ export function ContactSection() {
 
         <div className="mt-12 grid gap-7 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-8">
           <ContactDetailsCard />
-          <EnquiryForm />
+          <div id="contact-form" className="scroll-mt-24">
+            <EnquiryForm key={location.key} initialValues={enquiryPrefill} />
+          </div>
         </div>
       </div>
     </section>

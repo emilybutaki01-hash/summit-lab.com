@@ -80,18 +80,6 @@ export function useArticleAction(action: 'publish' | 'unpublish' | 'archive') {
   });
 }
 
-export function useScheduleArticle() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, when }: { id: string; when: string }) => blogService.adminSchedule(id, when),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: blogKeys.all });
-      toast.success('Article scheduled');
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-}
-
 export function usePublicArticles(params: { page?: number; size?: number; categoryId?: string; featured?: boolean; search?: string }) {
   return useQuery({
     queryKey: blogKeys.publicList(params),

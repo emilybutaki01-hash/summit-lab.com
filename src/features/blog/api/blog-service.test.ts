@@ -26,6 +26,7 @@ const backendPost = {
   coverImage: { id: 'image-id', secureUrl: 'https://example.test/cover.png' },
   status: 'DRAFT',
   featured: false,
+  readingTimeMinutes: 2,
   tags: 'research, policy',
 };
 
@@ -206,7 +207,11 @@ describe('admin Blog API contract', () => {
     await blogService.adminDeleteImage('image-id');
 
     expect(get).toHaveBeenNthCalledWith(1, '/admin/blog/posts/post-id', apiOptions);
-    expect(get).toHaveBeenNthCalledWith(2, '/admin/blog/categories', apiOptions);
+    expect(get).toHaveBeenNthCalledWith(
+      2,
+      '/public/blog/categories',
+      publicOptions,
+    );
     expect(post).toHaveBeenNthCalledWith(
       1,
       '/admin/blog/posts',

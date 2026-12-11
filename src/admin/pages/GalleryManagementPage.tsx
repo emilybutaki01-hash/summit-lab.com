@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { Pencil, Plus, Trash2, Upload, X } from "lucide-react"
+import { Eye, Pencil, Plus, Trash2, Upload, X } from "lucide-react"
+import { Link } from "react-router-dom"
 import { Button } from "@/shared/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card"
 import { Input } from "@/shared/components/forms/input"
 import { Textarea } from "@/shared/components/ui/textarea"
+import { ImageEditorDialog } from "@/features/blog/components/ImageEditorDialog"
 import { usePermissions } from "@/features/auth/hooks/use-permissions"
 import { PERMISSIONS } from "@/config/permissions.config"
 import { galleryService } from "@/features/gallery/api/gallery-service"
+import { routes } from "@/config/routes.config"
 import type {
   GalleryAlbum,
   GalleryAlbumRequest,
@@ -93,6 +96,8 @@ export default function GalleryManagementPage() {
   const [editingAlbum, setEditingAlbum] = useState<GalleryAlbum | null>(null)
   const [editingImage, setEditingImage] = useState<GalleryImage | null>(null)
   const [editingVideo, setEditingVideo] = useState<GalleryVideo | null>(null)
+  const [imageFileToEdit, setImageFileToEdit] = useState<File | null>(null)
+  const [editedImageFile, setEditedImageFile] = useState<File | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -128,6 +133,8 @@ export default function GalleryManagementPage() {
       setEditingAlbum(null)
       setEditingImage(null)
       setEditingVideo(null)
+      setImageFileToEdit(null)
+      setEditedImageFile(null)
       return true
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The gallery action could not be completed.")
@@ -159,7 +166,7 @@ export default function GalleryManagementPage() {
       categoryId: formString(data, "categoryId") || undefined,
       featured: formBoolean(data, "featured"),
       displayOrder: formNumber(data, "displayOrder"),
-      status: statusFrom(data),
+      status: canPublishAlbum ? statusFrom(data) : editingAlbum?.status ?? "DRAFT",
     }
     if (editingAlbum) {
       await runAction(() => galleryService.updateAlbum(editingAlbum.id, payload))
@@ -171,7 +178,7 @@ export default function GalleryManagementPage() {
   async function saveImage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const file = data.get("file")
+    const selectedFile = editedImageFile ?? data.get("file")
     const metadata: GalleryImageMetadataRequest = {
       albumId: formString(data, "albumId") || undefined,
       categoryId: formString(data, "categoryId") || undefined,
@@ -181,16 +188,16 @@ export default function GalleryManagementPage() {
       altText: formString(data, "altText"),
       featured: formBoolean(data, "featured"),
       displayOrder: formNumber(data, "displayOrder"),
-      status: statusFrom(data),
+      status: canPublishImage ? statusFrom(data) : editingImage?.status ?? "DRAFT",
     }
     if (editingImage) {
-      if (file instanceof File && file.size > 0) {
-        await runAction(() => galleryService.replaceImage(editingImage.id, file, metadata))
+      if (selectedFile instanceof File && selectedFile.size > 0) {
+        await runAction(() => galleryService.replaceImage(editingImage.id, selectedFile, metadata))
       } else {
         await runAction(() => galleryService.updateImage(editingImage.id, metadata))
       }
-    } else if (file instanceof File && file.size > 0) {
-      await runAction(() => galleryService.uploadImage(file, metadata))
+    } else if (selectedFile instanceof File && selectedFile.size > 0) {
+      await runAction(() => galleryService.uploadImage(selectedFile, metadata))
     } else {
       setError("Choose an image file to upload.")
     }
@@ -209,7 +216,7 @@ export default function GalleryManagementPage() {
       categoryId: formString(data, "categoryId") || undefined,
       displayOrder: formNumber(data, "displayOrder"),
       featured: formBoolean(data, "featured"),
-      status: statusFrom(data),
+      status: canPublishVideo ? statusFrom(data) : editingVideo?.status ?? "DRAFT",
     }
     if (editingVideo) {
       await runAction(() => galleryService.updateVideo(editingVideo.id, payload))
@@ -233,6 +240,17 @@ export default function GalleryManagementPage() {
       altText: image.altText,
       featured: image.featured ?? false,
       displayOrder: image.displayOrder ?? 0,
+      status: nextStatus,
+    }))
+  }
+
+  async function changeAlbumStatus(album: GalleryAlbum, nextStatus: GalleryPublicationStatus) {
+    await runAction(() => galleryService.updateAlbum(album.id, {
+      title: album.title,
+      description: album.description,
+      categoryId: album.categoryId ?? undefined,
+      featured: album.featured ?? false,
+      displayOrder: album.displayOrder ?? 0,
       status: nextStatus,
     }))
   }
@@ -312,7 +330,7 @@ export default function GalleryManagementPage() {
                       <Field label="Description"><Textarea name="description" maxLength={1000} defaultValue={editingAlbum?.description} className={textAreaClass} /></Field>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Display order"><Input name="displayOrder" type="number" defaultValue={editingAlbum?.displayOrder ?? 0} /></Field>
-                        <Field label="Status"><select name="status" defaultValue={editingAlbum?.status ?? "DRAFT"} className={controlClass}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></Field>
+                        {canPublishAlbum && <Field label="Status"><select name="status" defaultValue={editingAlbum?.status ?? "DRAFT"} className={controlClass}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></Field>}
                         <label className="flex items-center gap-2 text-sm"><input name="featured" type="checkbox" defaultChecked={editingAlbum?.featured} /> Featured</label>
                       </div>
                       <div className="flex flex-wrap gap-2 sm:col-span-2">
@@ -330,8 +348,17 @@ export default function GalleryManagementPage() {
                     <li key={album.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                       <div><p className="font-medium">{album.title}</p><p className="mt-1 text-xs text-muted-foreground">{album.status} · {album.categoryName || "No category"} · {album.images.length} images</p></div>
                       <div className="flex flex-wrap gap-2">
+                        {album.status === "PUBLISHED" && (
+                          <Button size="sm" variant="ghost" render={<Link to={routes.galleryAlbumFor(album.slug)} />}>
+                            <Eye /> View
+                          </Button>
+                        )}
                         {canUpdateAlbum && <ActionButton label="Edit" onClick={() => { setEditingAlbum(album); setActiveTab("albums") }} />}
-                        {canPublishAlbum && album.status !== "PUBLISHED" && <Button size="sm" disabled={saving} onClick={() => void runAction(() => galleryService.publishAlbum(album.id))}>Publish</Button>}
+                        {canPublishAlbum && album.status === "PUBLISHED" ? (
+                          <Button size="sm" variant="outline" disabled={saving} onClick={() => void changeAlbumStatus(album, "DRAFT")}>Unpublish</Button>
+                        ) : canPublishAlbum && (
+                          <Button size="sm" disabled={saving} onClick={() => void runAction(() => galleryService.publishAlbum(album.id))}>Publish</Button>
+                        )}
                         {canDeleteAlbum && <Button size="sm" variant="destructive" disabled={saving} onClick={() => window.confirm(`Delete “${album.title}” and its images?`) && void runAction(() => galleryService.deleteAlbum(album.id))}><Trash2 /> Delete</Button>}
                       </div>
                     </li>
@@ -348,7 +375,20 @@ export default function GalleryManagementPage() {
                   <CardHeader><CardTitle>{editingImage ? "Edit image" : "Upload image"}</CardTitle></CardHeader>
                   <CardContent>
                     <form onSubmit={saveImage} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      <Field label={editingImage ? "Replace file (optional)" : "Image file *"}><Input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required={!editingImage} /></Field>
+                      <Field label={editingImage ? "Replace file (optional)" : "Image file *"}>
+                        <Input
+                          name="file"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          required={!editingImage && !editedImageFile}
+                          onChange={(event) => {
+                            const file = event.currentTarget.files?.[0]
+                            setEditedImageFile(null)
+                            if (file) setImageFileToEdit(file)
+                            event.currentTarget.value = ""
+                          }}
+                        />
+                      </Field>
                       <Field label="Album"><select name="albumId" defaultValue={editingImage?.albumId ?? ""} className={controlClass}><option value="">No album</option>{albums.map((album) => <option key={album.id} value={album.id}>{album.title}</option>)}</select></Field>
                       <Field label="Category"><select name="categoryId" defaultValue={editingImage?.categoryId ?? ""} className={controlClass}><option value="">No category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>
                       <Field label="Title"><Input name="title" maxLength={180} defaultValue={editingImage?.title} /></Field>
@@ -357,15 +397,18 @@ export default function GalleryManagementPage() {
                       <Field label="Description"><Textarea name="description" maxLength={1500} defaultValue={editingImage?.description} className={textAreaClass} /></Field>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Display order"><Input name="displayOrder" type="number" defaultValue={editingImage?.displayOrder ?? 0} /></Field>
-                        <Field label="Status"><select name="status" defaultValue={editingImage?.status ?? "DRAFT"} className={controlClass}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></Field>
+                        {canPublishImage && <Field label="Status"><select name="status" defaultValue={editingImage?.status ?? "DRAFT"} className={controlClass}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></Field>}
                         <label className="flex items-center gap-2 text-sm"><input name="featured" type="checkbox" defaultChecked={editingImage?.featured} /> Featured</label>
                       </div>
                       <div className="flex flex-wrap items-end gap-2">
                         <Button type="submit" disabled={saving}><Upload /> {editingImage ? "Save image" : "Upload image"}</Button>
-                        {editingImage && <Button type="button" variant="outline" onClick={() => setEditingImage(null)}><X /> Cancel</Button>}
+                        {editingImage && <Button type="button" variant="outline" onClick={() => { setEditingImage(null); setEditedImageFile(null); }}><X /> Cancel</Button>}
                       </div>
                     </form>
-                    <p className="mt-3 text-xs text-muted-foreground">JPEG, PNG, WEBP, and GIF up to 10 MiB. Alt text is required.</p>
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      JPEG, PNG, WEBP, and GIF up to 10 MiB. Selected files open the crop and adjustment editor before saving.
+                      Alt text is required.
+                    </p>
                   </CardContent>
                 </Card>
               )}
@@ -374,10 +417,40 @@ export default function GalleryManagementPage() {
                 <CardContent>
                   {images.length ? <ul className="divide-y">{images.map((image) => (
                     <li key={image.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                      <div className="flex items-center gap-3">{image.media?.secureUrl && <img src={image.media.secureUrl} alt={image.altText} className="size-14 rounded object-cover" />}<div><p className="font-medium">{image.title || image.altText}</p><p className="mt-1 text-xs text-muted-foreground">{image.status} · {image.albumTitle || "Unassigned"}</p></div></div>
+                      <div className="flex min-w-0 items-center gap-3">
+                        {image.media?.secureUrl && (
+                          <img
+                            src={image.media.secureUrl}
+                            alt={image.altText}
+                            className="size-16 shrink-0 rounded-lg border object-cover"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{image.title || image.altText}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">{image.status} · {image.albumTitle || "Unassigned"}</p>
+                        </div>
+                      </div>
                       <div className="flex flex-wrap gap-2">
-                        {canUpdateImage && <ActionButton label="Edit" onClick={() => setEditingImage(image)} />}
-                        {canPublishImage && image.status !== "PUBLISHED" && <Button size="sm" disabled={saving} onClick={() => void changeImageStatus(image, "PUBLISHED")}>Publish</Button>}
+                        {canUpdateImage && (
+                          <ActionButton
+                            label="Edit"
+                            onClick={() => {
+                              setImageFileToEdit(null)
+                              setEditedImageFile(null)
+                              setEditingImage(image)
+                            }}
+                          />
+                        )}
+                        {canPublishImage && (
+                          <Button
+                            size="sm"
+                            variant={image.status === "PUBLISHED" ? "outline" : "default"}
+                            disabled={saving}
+                            onClick={() => void changeImageStatus(image, image.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED")}
+                          >
+                            {image.status === "PUBLISHED" ? "Unpublish" : "Publish"}
+                          </Button>
+                        )}
                         {canDeleteImage && <Button size="sm" variant="destructive" disabled={saving} onClick={() => window.confirm("Delete this image?") && void runAction(() => galleryService.deleteImage(image.id))}><Trash2 /> Delete</Button>}
                       </div>
                     </li>
@@ -401,7 +474,7 @@ export default function GalleryManagementPage() {
                       <Field label="Thumbnail URL"><Input name="thumbnailUrl" maxLength={600} defaultValue={editingVideo?.thumbnailUrl} /></Field>
                       <Field label="Publication date"><Input name="publicationDate" type="datetime-local" defaultValue={editingVideo?.publicationDate ? editingVideo.publicationDate.slice(0, 16) : ""} /></Field>
                       <Field label="Display order"><Input name="displayOrder" type="number" defaultValue={editingVideo?.displayOrder ?? 0} /></Field>
-                      <Field label="Status"><select name="status" defaultValue={editingVideo?.status ?? "DRAFT"} className={controlClass}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></Field>
+                      {canPublishVideo && <Field label="Status"><select name="status" defaultValue={editingVideo?.status ?? "DRAFT"} className={controlClass}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></Field>}
                       <label className="flex items-center gap-2 text-sm"><input name="featured" type="checkbox" defaultChecked={editingVideo?.featured} /> Featured</label>
                       <div className="flex flex-wrap gap-2 sm:col-span-2">
                         <Button type="submit" disabled={saving}><Plus /> {editingVideo ? "Save video" : "Add video"}</Button>
@@ -419,7 +492,16 @@ export default function GalleryManagementPage() {
                     <li key={video.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                       <div><p className="font-medium">{video.title || video.youtubeVideoId}</p><a href={video.sourceUrl} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">{video.sourceUrl}</a></div>
                       <div className="flex flex-wrap items-center gap-2">
-                        {canPublishVideo && <select aria-label={`Set status for ${video.title || video.youtubeVideoId}`} value={video.status} onChange={(event) => void changeVideoStatus(video.id, event.target.value)} className="h-9 rounded-lg border bg-background px-2 text-xs">{statuses.map((status) => <option key={status}>{status}</option>)}</select>}
+                        {canPublishVideo && (
+                          <Button
+                            size="sm"
+                            variant={video.status === "PUBLISHED" ? "outline" : "default"}
+                            disabled={saving}
+                            onClick={() => void changeVideoStatus(video.id, video.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED")}
+                          >
+                            {video.status === "PUBLISHED" ? "Unpublish" : "Publish"}
+                          </Button>
+                        )}
                         {canUpdateVideo && <Button size="sm" variant="outline" disabled={saving} onClick={() => void runAction(() => galleryService.setVideoFeatured(video.id, !video.featured))}>{video.featured ? "Unfeature" : "Feature"}</Button>}
                         {canUpdateVideo && <ActionButton label="Edit" onClick={() => setEditingVideo(video)} />}
                         {canDeleteVideo && <Button size="sm" variant="destructive" disabled={saving} onClick={() => window.confirm("Remove this video from Summit Lab?") && void runAction(() => galleryService.deleteVideo(video.id))}><Trash2 /> Delete</Button>}
@@ -431,6 +513,20 @@ export default function GalleryManagementPage() {
             </section>
           )}
         </>
+      )}
+      {imageFileToEdit && (
+        <ImageEditorDialog
+          file={imageFileToEdit}
+          open
+          aspect={4 / 3}
+          presetAspects={[16 / 9, 4 / 3, 1]}
+          onCancel={() => setImageFileToEdit(null)}
+          onApply={(blob) => {
+            const name = imageFileToEdit.name.replace(/\.[^.]+$/, "") || "gallery-image"
+            setEditedImageFile(new File([blob], `${name}.png`, { type: "image/png" }))
+            setImageFileToEdit(null)
+          }}
+        />
       )}
     </div>
   )

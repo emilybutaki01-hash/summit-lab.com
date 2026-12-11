@@ -26,12 +26,12 @@ export default function TrainingTable({
 
   if (trainings.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-gray-300 bg-white p-12 text-center">
-        <h3 className="font-semibold text-gray-900">
+      <div className="rounded-xl border border-dashed border-border bg-card p-12 text-center">
+        <h3 className="font-semibold text-foreground">
           No training programmes found
         </h3>
 
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-muted-foreground">
           Create a training programme or adjust your filters.
         </p>
       </div>
@@ -39,10 +39,10 @@ export default function TrainingTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-gray-200 bg-gray-50 text-gray-500">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="border-b border-border bg-muted/40 text-muted-foreground">
             <tr>
               <th className="px-6 py-4 font-semibold">Training</th>
               <th className="px-6 py-4 font-semibold">Duration</th>
@@ -53,24 +53,24 @@ export default function TrainingTable({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-border">
             {trainings.map((training) => (
-              <tr key={training.id} className="hover:bg-gray-50">
+              <tr key={training.id} className="transition-colors hover:bg-muted/30">
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-4">
                     <div>
-                      <p className="font-semibold text-gray-900">
+                      <p className="font-semibold text-foreground">
                         {training.title}
                       </p>
 
-                      <p className="mt-1 max-w-xs truncate text-gray-500">
+                      <p className="mt-1 max-w-xs truncate text-muted-foreground">
                         {training.shortDescription}
                       </p>
                     </div>
                   </div>
                 </td>
 
-                <td className="px-6 py-4 text-gray-600">
+                <td className="px-6 py-4 text-muted-foreground">
                   {training.durationHours} hours · {training.defaultDeliveryMode}
                 </td>
 
@@ -79,36 +79,37 @@ export default function TrainingTable({
                 </td>
 
                 <td className="px-6 py-4">
-                  <div className="flex justify-end gap-2">
-                  {canUpdate && (
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {canUpdate && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={updating}
+                        onClick={() => setSelectedTraining(training)}
+                      >
+                        {training.status === "DRAFT" ? "Publish" : "Unpublish"}
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="sm"
-                      variant="outline"
-                      disabled={updating}
-                      onClick={() => setSelectedTraining(training)}
+                      variant="ghost"
+                      render={<Link to={routes.previewTrainingFor(training.id)} />}
                     >
-                      {training.status === "DRAFT" ? "Publish" : "Unpublish"}
+                      <Eye /> Preview
                     </Button>
-                  )}
-                    <Link
-                      to={routes.previewTrainingFor(training.id)}
-                      title="Preview"
-                      className="rounded-md p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Link>
 
                     {canUpdate && (
-                      <Link
-                        to={routes.editTrainingFor(training.id)}
-                        title="Edit"
-                        className="rounded-md p-2 text-gray-500 hover:bg-gray-100 hover:text-[#5b913f]"
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        render={<Link to={routes.editTrainingFor(training.id)} />}
                       >
-                        <Pencil className="h-4 w-4" />
-                      </Link>
+                        <Pencil /> Edit
+                      </Button>
                     )}
-
                   </div>
                 </td>
               </tr>

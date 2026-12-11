@@ -10,8 +10,8 @@ export function CorporateHomePage() {
       <HeroSection />
       <WhoWeAreSection />
       <OurServicesSection />
-      <ClientsSection />
       <CalendarUpdatesSection />
+      <ClientsSection />
     </div>
   );
 }

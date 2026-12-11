@@ -60,7 +60,7 @@ export default function TrainingUpdatesSection() {
                 {training.categoryName && <p className="text-[11px] font-semibold uppercase tracking-[0.13em] text-[#52765D]">{training.categoryName}</p>}
                 <h3 className="parallax-heading-3 mt-1 text-[#183B2B]">{training.title}</h3>
                 <p className="parallax-copy mt-3 flex-1 text-[#52665A]">{preview(training.shortDescription || training.description)}</p>
-                <Link to={routes.publicTrainingFor(training.id)} className="mt-5 w-fit text-sm font-semibold text-[#168447] hover:underline">View update</Link>
+                {training.slug && <Link to={routes.publicTrainingFor(training.slug)} className="mt-5 w-fit text-sm font-semibold text-[#168447] hover:underline">View update</Link>}
               </motion.article>
             ))}
           </div>

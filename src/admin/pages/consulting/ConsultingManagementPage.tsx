@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react"
-import { Plus, RefreshCw } from "lucide-react"
+import { Eye, EyeOff, Pencil, Plus, RefreshCw, Send } from "lucide-react"
+import { Link } from "react-router-dom"
+import { Button } from "@/shared/components/ui/button"
 
 import { consultingService } from "@/features/consulting/api/consulting-service"
 import type {
@@ -16,6 +18,7 @@ import type {
 } from "@/features/consulting/types"
 import { usePermissions } from "@/features/auth/hooks/use-permissions"
 import { PERMISSIONS } from "@/config/permissions.config"
+import { routes } from "@/config/routes.config"
 import { engagementRequestFromForm, isUuid } from "@/features/consulting/utils/engagement-request"
 
 type Tab = "overview" | "services" | "enquiries" | "engagements" | "projects"
@@ -148,6 +151,7 @@ function ServicesTab({ services, categories, canCreate, canUpdate, onChanged }: 
 }) {
   const [showForm, setShowForm] = useState(false)
   const [categoryForm, setCategoryForm] = useState(false)
+  const [editingService, setEditingService] = useState<ConsultingService | null>(null)
   const [error, setError] = useState("")
 
   async function saveCategory(event: FormEvent<HTMLFormElement>) {
@@ -168,8 +172,14 @@ function ServicesTab({ services, categories, canCreate, canUpdate, onChanged }: 
   async function saveService(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    if (
+      editingService?.published &&
+      form.get("published") !== "on" &&
+      !window.confirm(`Unpublish "${editingService.title}" from the public website?`)
+    ) return
     const payload: ServiceRequest = {
       categoryId: String(form.get("categoryId") || "") || null,
+      departmentId: editingService?.departmentId,
       title: String(form.get("title")),
       summary: String(form.get("summary") || "") || undefined,
       description: String(form.get("description")),
@@ -180,13 +190,19 @@ function ServicesTab({ services, categories, canCreate, canUpdate, onChanged }: 
       published: form.get("published") === "on",
     }
     try {
-      await consultingService.createService(payload)
+      if (editingService) {
+        await consultingService.updateService(editingService.id, payload)
+      } else {
+        await consultingService.createService(payload)
+      }
       setShowForm(false)
+      setEditingService(null)
       await onChanged()
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save service.") }
   }
 
   async function changePublication(service: ConsultingService, published: boolean) {
+    if (service.published && !window.confirm(`Unpublish "${service.title}" from the public website?`)) return
     setError("")
     try {
       await consultingService.updateService(service.id, {
@@ -212,15 +228,17 @@ function ServicesTab({ services, categories, canCreate, canUpdate, onChanged }: 
     <div className="space-y-4">
       {error && <p className="text-sm text-red-600">{error}</p>}
       {(canCreate || canUpdate) && (
-        <div className="flex gap-2">
-          {canCreate && <button onClick={() => setShowForm(true)} className="inline-flex items-center gap-2 rounded-lg bg-[#168447] px-4 py-2.5 text-sm font-semibold text-white"><Plus className="size-4" /> New service</button>}
-          {canCreate && <button onClick={() => setCategoryForm(true)} className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold">New category</button>}
+        <div className="flex flex-wrap gap-2">
+          {canCreate && <Button onClick={() => { setEditingService(null); setShowForm(true); }}><Plus /> New service</Button>}
+          {canCreate && <Button variant="outline" onClick={() => setCategoryForm(true)}>New category</Button>}
         </div>
       )}
-      {categoryForm && <form onSubmit={saveCategory} className="grid gap-3 rounded-xl border bg-white p-5 sm:grid-cols-3"><label className="text-sm font-medium">Name *<input name="name" required maxLength={120} className={inputClass} /></label><label className="text-sm font-medium">Description<textarea name="description" maxLength={600} className={inputClass} /></label><label className="text-sm font-medium">Display order<input name="displayOrder" type="number" defaultValue={0} className={inputClass} /></label><button className="h-10 self-end rounded-lg bg-[#168447] px-4 text-sm font-semibold text-white">Create category</button></form>}
-      {showForm && <form onSubmit={saveService} className="grid gap-4 rounded-xl border bg-white p-5 md:grid-cols-2"><label className="text-sm font-medium">Title *<input name="title" required maxLength={180} className={inputClass} /></label><label className="text-sm font-medium">Category<select name="categoryId" className={inputClass}><option value="">No category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label className="text-sm font-medium md:col-span-2">Summary<textarea name="summary" maxLength={500} className={inputClass} /></label><label className="text-sm font-medium md:col-span-2">Description *<textarea name="description" required rows={5} className={inputClass} /></label><label className="text-sm font-medium">Objectives<textarea name="objectives" className={inputClass} /></label><label className="text-sm font-medium">Scope<textarea name="scope" className={inputClass} /></label><label className="text-sm font-medium">Requirements<textarea name="requirements" className={inputClass} /></label><div className="flex items-center gap-6 self-end"><label className="text-sm"><input type="checkbox" name="featured" className="mr-2" />Featured</label><label className="text-sm"><input type="checkbox" name="published" className="mr-2" />Published</label></div><button className="h-11 rounded-lg bg-[#168447] px-5 text-sm font-semibold text-white md:col-span-2">Save service</button></form>}
-      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-        <table className="w-full text-left text-sm"><thead className="border-b bg-gray-50 text-gray-500"><tr><th className="px-5 py-3">Service</th><th className="px-5 py-3">Category</th><th className="px-5 py-3">Visibility</th><th className="px-5 py-3">Actions</th></tr></thead><tbody className="divide-y">{services.map((service) => <tr key={service.id}><td className="px-5 py-4"><p className="font-semibold">{service.title}</p><p className="mt-1 text-xs text-gray-500">{service.slug}</p></td><td className="px-5 py-4">{service.categoryName || "-"}</td><td className="px-5 py-4">{service.published ? "Published" : "Draft"}</td><td className="px-5 py-4">{canUpdate && <button type="button" onClick={() => void changePublication(service, !service.published)} className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-semibold hover:bg-gray-50">{service.published ? "Unpublish" : "Publish"}</button>}</td></tr>)}</tbody></table>
+      {categoryForm && <form onSubmit={saveCategory} className="grid gap-3 rounded-xl border bg-card p-5 sm:grid-cols-3"><label className="text-sm font-medium">Name *<input name="name" required maxLength={120} className={inputClass} /></label><label className="text-sm font-medium">Description<textarea name="description" maxLength={600} className={inputClass} /></label><label className="text-sm font-medium">Display order<input name="displayOrder" type="number" defaultValue={0} className={inputClass} /></label><Button type="submit" className="self-end">Create category</Button></form>}
+      {showForm && <form onSubmit={saveService} className="grid gap-4 rounded-xl border bg-card p-5 md:grid-cols-2"><h2 className="text-base font-semibold md:col-span-2">{editingService ? "Edit service" : "Create service"}</h2><label className="text-sm font-medium">Title *<input name="title" required maxLength={180} defaultValue={editingService?.title} className={inputClass} /></label><label className="text-sm font-medium">Category<select name="categoryId" defaultValue={editingService?.categoryId ?? ""} className={inputClass}><option value="">No category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label className="text-sm font-medium md:col-span-2">Summary<textarea name="summary" maxLength={500} defaultValue={editingService?.summary ?? ""} className={inputClass} /></label><label className="text-sm font-medium md:col-span-2">Description *<textarea name="description" required rows={5} defaultValue={editingService?.description} className={inputClass} /></label><label className="text-sm font-medium">Objectives<textarea name="objectives" defaultValue={editingService?.objectives ?? ""} className={inputClass} /></label><label className="text-sm font-medium">Scope<textarea name="scope" defaultValue={editingService?.scope ?? ""} className={inputClass} /></label><label className="text-sm font-medium">Requirements<textarea name="requirements" defaultValue={editingService?.requirements ?? ""} className={inputClass} /></label><div className="flex items-center gap-6 self-end"><label className="text-sm"><input type="checkbox" name="featured" defaultChecked={editingService?.featured} className="mr-2" />Featured</label><label className="text-sm"><input type="checkbox" name="published" defaultChecked={editingService?.published} className="mr-2" />Published</label></div><div className="flex flex-wrap gap-2 md:col-span-2"><Button type="submit">{editingService ? "Save changes" : "Create service"}</Button><Button type="button" variant="outline" onClick={() => { setShowForm(false); setEditingService(null); }}>Cancel</Button></div></form>}
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-sm"><thead className="border-b bg-muted/40 text-muted-foreground"><tr><th className="px-5 py-3">Service</th><th className="px-5 py-3">Category</th><th className="px-5 py-3">Visibility</th><th className="px-5 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-border">{services.map((service) => <tr key={service.id} className="hover:bg-muted/20"><td className="px-5 py-4"><p className="font-semibold">{service.title}</p><p className="mt-1 text-xs text-muted-foreground">{service.slug}</p></td><td className="px-5 py-4">{service.categoryName || "-"}</td><td className="px-5 py-4">{service.published ? "Published" : "Draft"}</td><td className="px-5 py-4"><div className="flex flex-wrap justify-end gap-2">{service.published && <Button type="button" size="sm" variant="ghost" render={<Link to={routes.consultancyServiceFor(service.slug)} target="_blank" rel="noreferrer" />}><Eye /> Preview</Button>}{canUpdate && <Button type="button" size="sm" variant="outline" onClick={() => { setEditingService(service); setShowForm(true); }}><Pencil /> Edit</Button>}{canUpdate && <Button type="button" size="sm" variant={service.published ? "outline" : "default"} onClick={() => void changePublication(service, !service.published)}>{service.published ? <><EyeOff /> Unpublish</> : <><Send /> Publish</>}</Button>}</div></td></tr>)}</tbody></table>
+        </div>
         {services.length === 0 && <p className="p-10 text-center text-gray-500">No consultancy services found.</p>}
       </div>
     </div>

@@ -3,9 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowDownUp,
   Eye,
+  EyeOff,
   FilterX,
+  Pencil,
   Plus,
   Search,
+  Send,
   SlidersHorizontal,
 } from 'lucide-react';
 import { Input } from '@/shared/components/forms/input';
@@ -19,6 +22,8 @@ import { useAdminArticles, useArticleAction, useDeleteArticle } from '../../hook
 import { useAdminCategories } from '../../hooks/use-blog-taxonomy';
 import { format } from '@/shared/utils/format';
 import type { ArticleFilter, ArticleStatus } from '../../types';
+import { usePermissions } from '@/features/auth/hooks/use-permissions';
+import { PERMISSIONS } from '@/config/permissions.config';
 
 const STATUSES: (ArticleStatus | 'ALL')[] = ['ALL', 'DRAFT', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED'];
 const PAGE_SIZE = 15;
@@ -35,6 +40,12 @@ export default function BlogDashboardPage() {
   const [page, setPage] = useState(0);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteTitle, setDeleteTitle] = useState('');
+  const { hasPermission } = usePermissions();
+  const canCreate = hasPermission(PERMISSIONS.BLOG_CREATE);
+  const canView = hasPermission(PERMISSIONS.BLOG_VIEW);
+  const canUpdate = hasPermission(PERMISSIONS.BLOG_UPDATE);
+  const canPublish = hasPermission(PERMISSIONS.BLOG_PUBLISH);
+  const canDelete = hasPermission(PERMISSIONS.BLOG_DELETE);
 
   const filter: ArticleFilter = {
     page,
@@ -49,6 +60,7 @@ export default function BlogDashboardPage() {
   const articles = useAdminArticles(filter);
   const categories = useAdminCategories();
   const publish = useArticleAction('publish');
+  const unpublish = useArticleAction('unpublish');
   const del = useDeleteArticle();
 
   const stats = useMemo(() => {
@@ -88,10 +100,12 @@ export default function BlogDashboardPage() {
               Create, organize, and publish the stories your audience comes back for.
             </p>
           </div>
-          <Button size="lg" onClick={() => navigate('/admin/blog/create')}>
-            <Plus />
-            New article
-          </Button>
+          {canCreate && (
+            <Button size="lg" onClick={() => navigate('/admin/blog/create')}>
+              <Plus />
+              New article
+            </Button>
+          )}
         </div>
       </header>
 
@@ -248,11 +262,11 @@ export default function BlogDashboardPage() {
                       </p>
                       {hasFilters ? (
                         <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>Clear filters</Button>
-                      ) : (
+                      ) : canCreate ? (
                         <Button size="sm" className="mt-4" onClick={() => navigate('/admin/blog/create')}>
                           <Plus /> Create article
                         </Button>
-                      )}
+                      ) : null}
                     </div>
                   </td>
                 </tr>
@@ -260,9 +274,7 @@ export default function BlogDashboardPage() {
               {articles.data?.content.map((article) => (
                 <tr key={article.id} className="border-t transition-colors hover:bg-muted/20">
                   <td className="px-5 py-4">
-                    <Link to={`/admin/blog/${article.id}/edit`} className="font-medium hover:text-primary hover:underline">
-                      {article.title}
-                    </Link>
+                    <span className="font-medium">{article.title}</span>
                     <p className="mt-1 text-xs text-muted-foreground">/{article.slug}</p>
                   </td>
                   <td className="px-4 py-4 text-muted-foreground">{article.categoryName ?? 'Uncategorized'}</td>
@@ -272,42 +284,43 @@ export default function BlogDashboardPage() {
                     {article.updatedAt ? format(new Date(article.updatedAt), 'dd MMM yyyy HH:mm') : '—'}
                   </td>
                   <td className="px-5 py-4">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        render={<Link to={`/admin/blog/${article.id}/preview`} />}
-                        aria-label={`Preview ${article.title}`}
-                      >
-                        <Eye />
-                      </Button>
-                      {article.status !== 'PUBLISHED' && (
+                    <div className="flex flex-wrap justify-end gap-2">
+                      {canView && (
+                        <Button type="button" size="sm" variant="ghost" render={<Link to={`/admin/blog/${article.id}/preview`} />}>
+                          <Eye /> Preview
+                        </Button>
+                      )}
+                      {canUpdate && (
+                        <Button type="button" size="sm" variant="outline" render={<Link to={`/admin/blog/${article.id}/edit`} />}>
+                          <Pencil /> Edit
+                        </Button>
+                      )}
+                      {canPublish && article.status === 'PUBLISHED' && (
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
-                          disabled={publish.isPending}
-                          onClick={() => publish.mutate(article.id)}
+                          disabled={unpublish.isPending}
+                          onClick={() => unpublish.mutate(article.id)}
                         >
-                          Publish
+                          <EyeOff /> Unpublish
                         </Button>
                       )}
-                      <Link
-                        to={`/admin/blog/${article.id}/edit`}
-                        className="inline-flex h-7 items-center justify-center rounded-lg border px-2.5 text-xs font-medium hover:bg-muted"
-                      >
-                        Edit
-                      </Link>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => { setDeleteId(article.id); setDeleteTitle(article.title); }}
-                      >
-                        Delete
-                      </Button>
+                      {canPublish && article.status !== 'PUBLISHED' && (
+                        <Button type="button" size="sm" disabled={publish.isPending} onClick={() => publish.mutate(article.id)}>
+                          <Send /> Publish
+                        </Button>
+                      )}
+                      {canDelete && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => { setDeleteId(article.id); setDeleteTitle(article.title); }}
+                        >
+                          Delete
+                        </Button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -351,20 +364,22 @@ export default function BlogDashboardPage() {
             <p className="text-sm text-muted-foreground">Organize articles into clear sections.</p>
           </CardHeader>
           <CardContent className="p-5">
-            <CategoryManager />
+            <CategoryManager canCreate={canCreate} />
           </CardContent>
         </Card>
       </section>
 
-      <DeleteArticleDialog
-        open={deleteId !== null}
-        title={deleteTitle}
-        busy={del.isPending}
-        onCancel={() => setDeleteId(null)}
-        onConfirm={() => {
-          if (deleteId !== null) del.mutate(deleteId, { onSettled: () => setDeleteId(null) });
-        }}
-      />
+      {canDelete && (
+        <DeleteArticleDialog
+          open={deleteId !== null}
+          title={deleteTitle}
+          busy={del.isPending}
+          onCancel={() => setDeleteId(null)}
+          onConfirm={() => {
+            if (deleteId !== null) del.mutate(deleteId, { onSettled: () => setDeleteId(null) });
+          }}
+        />
+      )}
     </div>
   );
 }

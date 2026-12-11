@@ -22,7 +22,6 @@ interface Props {
   onPublish?: () => void;
   onUnpublish?: () => void;
   onArchive?: () => void;
-  onSchedule?: (iso: string) => void;
 }
 
 interface FormState {
@@ -32,13 +31,13 @@ interface FormState {
   categoryId?: string;
   tags: string;
   featured: boolean;
-  featuredImageId?: string;
+  featuredImageId?: string | null;
   featuredImageUrl?: string;
   scheduledAt: string; // ISO local
 }
 
 export function ArticleForm({
-  mode, initial, onSubmit, onDelete, onPublish, onUnpublish, onArchive, onSchedule,
+  mode, initial, onSubmit, onDelete, onPublish, onUnpublish, onArchive,
 }: Props) {
   const categories = useAdminCategories();
   const [state, setState] = useState<FormState>(() => ({
@@ -175,10 +174,10 @@ export function ArticleForm({
             <Button size="sm" onClick={submit} disabled={saving || autosave.state === 'saving'}>
               {saving ? 'Saving…' : 'Save'}
             </Button>
-            {onPublish && (
+            {onPublish && status !== 'PUBLISHED' && (
               <Button size="sm" variant="outline" onClick={onPublish}>Publish</Button>
             )}
-            {onUnpublish && (
+            {onUnpublish && status === 'PUBLISHED' && (
               <Button size="sm" variant="outline" onClick={onUnpublish}>Unpublish</Button>
             )}
             {onArchive && (
@@ -210,7 +209,7 @@ export function ArticleForm({
           </label>
         </section>
 
-        {onSchedule && (
+        {mode === 'create' && (
           <section className="rounded-lg border p-4">
             <p className="text-sm font-medium">Schedule</p>
             <Input
@@ -219,15 +218,9 @@ export function ArticleForm({
               onChange={(e) => set('scheduledAt', e.target.value ? new Date(e.target.value).toISOString() : '')}
               className="mt-2"
             />
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-2 w-full"
-              disabled={!state.scheduledAt}
-              onClick={() => onSchedule(state.scheduledAt)}
-            >
-              Schedule publication
-            </Button>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Leave empty to create a draft.
+            </p>
           </section>
         )}
 
@@ -235,9 +228,10 @@ export function ArticleForm({
           <p className="text-sm font-medium">Featured image</p>
           <div className="mt-2">
             <FeaturedImageUpload
+              postId={mode === 'edit' ? initial?.id : undefined}
               value={state.featuredImageId && state.featuredImageUrl ? { id: state.featuredImageId, url: state.featuredImageUrl } : null}
               onChange={(asset: ArticleImageAsset | null) => {
-                set('featuredImageId', asset?.id);
+                set('featuredImageId', asset?.id ?? null);
                 set('featuredImageUrl', asset?.url);
               }}
             />

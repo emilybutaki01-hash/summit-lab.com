@@ -158,7 +158,7 @@ function getBackDestination(pathname: string): { label: string; to: string } | n
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#168447]"
 
-const MotionLink = motion(Link)
+const MotionLink = motion.create(Link)
 
 function desktopLinkClass(active: boolean) {
   return `relative whitespace-nowrap py-2 text-xs font-semibold uppercase tracking-[0.12em] transition-colors duration-200 ${focusRing} ${
@@ -448,14 +448,13 @@ export function WebsiteNavigation() {
                   { label: "Consultancy", to: `${routes.home}#consultancy-business-support`, scrollBehavior: "smooth" },
                 ]}
               />
-              <NavigationDropdown
-                label="Events & Updates"
-                items={[
-                  { label: "Blogs", to: routes.blog },
-                  { label: "Training Update", to: `${routes.eventsUpdates}#training-updates` },
-                  { label: "Consultancy Updates", to: `${routes.eventsUpdates}#consultancy-updates` },
-                ]}
-              />
+              <NavItem
+                to={routes.blog}
+                active={location.pathname.startsWith(routes.blog)}
+                reducedMotion={prefersReducedMotion}
+              >
+                {t("Blog")}
+              </NavItem>
               <NavItem
                 to={routes.gallery}
                 active={location.pathname.startsWith(routes.gallery)}
@@ -589,16 +588,14 @@ export function WebsiteNavigation() {
                       { label: "Consultancy", to: `${routes.home}#consultancy-business-support`, scrollBehavior: "smooth" },
                     ]}
                   />
-                  <NavigationDropdown
-                    label="Events & Updates"
+                  <NavItem
+                    to={routes.blog}
+                    active={location.pathname.startsWith(routes.blog)}
                     mobile
-                    onSelect={closeMobileControls}
-                    items={[
-                      { label: "Blogs", to: routes.blog },
-                      { label: "Training Update", to: `${routes.eventsUpdates}#training-updates` },
-                      { label: "Consultancy Updates", to: `${routes.eventsUpdates}#consultancy-updates` },
-                    ]}
-                  />
+                    onClick={closeMobileControls}
+                  >
+                    {t("Blog")}
+                  </NavItem>
                   <NavItem
                     to={routes.gallery}
                     active={location.pathname.startsWith(routes.gallery)}

@@ -6,6 +6,7 @@ export const routes = {
   dashboard: "/dashboard",
 
   adminTrainings: "/admin/trainings",
+  adminEvents: "/admin/events",
   adminGallery: "/admin/gallery",
   createTraining: "/admin/trainings/new",
   editTraining: "/admin/trainings/:trainingId/edit",
@@ -36,8 +37,8 @@ export const routes = {
   services: "/services",
   trainings: "/#home-trainings",
   legacyTrainings: "/trainings",
-  publicTraining: "/trainings/:idOrSlug",
-  publicTrainingFor: (idOrSlug: string) => `/trainings/${encodeURIComponent(idOrSlug)}`,
+  publicTraining: "/trainings/:slug",
+  publicTrainingFor: (slug: string) => `/trainings/${encodeURIComponent(slug)}`,
   gallery: "/gallery",
   galleryAlbum: "/gallery/:slug",
   galleryAlbumFor: (slug: string) => `/gallery/${encodeURIComponent(slug)}`,

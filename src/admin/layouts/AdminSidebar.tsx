@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom"
-import { Badge } from "@/shared/components/ui/badge"
+import { ShieldCheck } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -16,41 +16,45 @@ import {
 } from "@/shared/components/ui/sidebar"
 import { BrandMark } from "@/shared/components/branding/brand-mark"
 import { usePermissions } from "@/features/auth/hooks/use-permissions"
-import { getAdminNavigation, type AdminNavigationItem } from "@/admin/navigation/admin-navigation"
+import { getAdminNavigation, type AdminNavigationGroup } from "@/admin/navigation/admin-navigation"
 import { routes } from "@/config/routes.config"
 
-function NavGroup({ label, items }: { label: string; items: AdminNavigationItem[] }) {
-  const pathname = useLocation().pathname
-  const visible = items.filter((item) => item.visible !== false)
+function NavGroup({ group }: { group: AdminNavigationGroup }) {
+  const { pathname } = useLocation()
+  const visible = group.items.filter((item) => item.visible !== false)
   if (visible.length === 0) return null
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
+      <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
-          {visible.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              {item.href ? (
-                <SidebarMenuButton
-                  tooltip={item.title}
-                  isActive={pathname === item.href}
-                  render={<Link to={item.href} />}
-                >
-                  <item.icon />
-                  <span>{item.title}</span>
-                </SidebarMenuButton>
-              ) : (
-                <>
-                  <SidebarMenuButton tooltip={`${item.title} (coming soon)`} aria-disabled="true" className="opacity-60">
+          {visible.map((item) => {
+            const isActive = item.href
+              ? item.exact
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`)
+              : false
+
+            return (
+              <SidebarMenuItem key={item.title}>
+                {item.href ? (
+                  <SidebarMenuButton tooltip={item.title} isActive={isActive} render={<Link to={item.href} />}>
                     <item.icon />
                     <span>{item.title}</span>
                   </SidebarMenuButton>
-                  <SidebarMenuBadge>Soon</SidebarMenuBadge>
-                </>
-              )}
-            </SidebarMenuItem>
-          ))}
+                ) : (
+                  <>
+                    <SidebarMenuButton tooltip={`${item.title} (coming soon)`} aria-disabled="true" className="opacity-60">
+                      <item.icon />
+                      <span>{item.title}</span>
+                    </SidebarMenuButton>
+                    <SidebarMenuBadge>Soon</SidebarMenuBadge>
+                  </>
+                )}
+              </SidebarMenuItem>
+            )
+          })}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
@@ -77,15 +81,19 @@ export function AdminSidebar() {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavGroup label="Workspace" items={navigation.workspace} />
-        <NavGroup label="Account" items={navigation.account} />
+        {navigation.map((group) => <NavGroup key={group.label} group={group} />)}
       </SidebarContent>
       <SidebarFooter>
-        <div className="flex flex-col gap-2 rounded-xl bg-sidebar-accent p-3 group-data-[collapsible=icon]:hidden">
-          <Badge className="self-start bg-sidebar-primary text-sidebar-primary-foreground">Secure session</Badge>
-          <p className="text-xs leading-relaxed text-sidebar-foreground/70">
-            Sessions sign out automatically after a period of inactivity.
-          </p>
+        <div className="flex items-start gap-2.5 rounded-xl bg-sidebar-accent p-3 group-data-[collapsible=icon]:hidden">
+          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+            <ShieldCheck className="size-4" />
+          </span>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs font-semibold">Secure session</span>
+            <p className="text-xs leading-relaxed text-sidebar-foreground/70">
+              You&apos;ll be signed out automatically after a period of inactivity.
+            </p>
+          </div>
         </div>
       </SidebarFooter>
       <SidebarRail />

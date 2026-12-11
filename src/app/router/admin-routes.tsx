@@ -19,6 +19,7 @@ const TrainingManagementPage = lazy(() => import("@/admin/pages/trainings/Traini
 const TrainingCreatePage = lazy(() => import("@/admin/pages/trainings/TrainingCreatePage"))
 const TrainingEditPage = lazy(() => import("@/admin/pages/trainings/TrainingEditPage"))
 const TrainingPreviewPage = lazy(() => import("@/admin/pages/trainings/TrainingPreviewPage"))
+const EventsManagementPage = lazy(() => import("@/admin/pages/events/EventsManagementPage"))
 const ConsultingManagementPage = lazy(() => import("@/admin/pages/consulting/ConsultingManagementPage"))
 const VisitorAnalyticsPage = lazy(() => import("@/features/visitors/pages/admin/VisitorAnalyticsPage"))
 const GalleryManagementPage = lazy(() => import("@/admin/pages/GalleryManagementPage"))
@@ -125,6 +126,18 @@ export const adminRoutes: RouteObject[] = [
         <RequirePermission permission={PERMISSIONS.TRAINING_VIEW}>
           <RouteSuspense>
             <AdminLayout title="Training management"><TrainingManagementPage /></AdminLayout>
+          </RouteSuspense>
+        </RequirePermission>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: routes.adminEvents,
+    element: (
+      <RequireAuth>
+        <RequirePermission permission={PERMISSIONS.EVENT_VIEW}>
+          <RouteSuspense>
+            <AdminLayout title="Events management"><EventsManagementPage /></AdminLayout>
           </RouteSuspense>
         </RequirePermission>
       </RequireAuth>

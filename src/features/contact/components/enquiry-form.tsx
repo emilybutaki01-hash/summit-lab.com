@@ -6,6 +6,7 @@ import { Textarea } from "@/shared/components/ui/textarea"
 import { SERVICE_OPTIONS } from "../constants"
 import { useEnquiryForm } from "../hooks/use-enquiry-form"
 import { FIELD_LIMITS } from "../lib/validation"
+import type { ContactFormValues } from "../lib/validation"
 import { FormField } from "./form-field"
 
 const BASE_CONTROL =
@@ -17,9 +18,9 @@ function controlClass(invalid: boolean, extra = "") {
   return `${BASE_CONTROL} ${invalid ? INVALID_CONTROL : VALID_CONTROL} ${extra}`.trim()
 }
 
-export function EnquiryForm() {
+export function EnquiryForm({ initialValues }: { initialValues?: Partial<ContactFormValues> }) {
   const uid = useId()
-  const { formRef, values, errors, submission, setValue, handleBlur, handleSubmit, reset } = useEnquiryForm()
+  const { formRef, values, errors, submission, setValue, handleBlur, handleSubmit, reset } = useEnquiryForm(initialValues)
   const successRef = useRef<HTMLDivElement>(null)
   const errorRef = useRef<HTMLDivElement>(null)
   const submitting = submission.status === "submitting"

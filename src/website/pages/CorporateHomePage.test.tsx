@@ -27,9 +27,11 @@ describe("CorporateHomePage", () => {
     )
     const sectionIds = [
       "home-intro",
-      "about",
-      "home-trainings",
-      "home-consultancy",
+      "who-we-are",
+      "services-title",
+      "training-development",
+      "consultancy-business-support",
+      "calendar-updates",
       "clients",
     ]
     const positions = sectionIds.map((id) => markup.indexOf(`id="${id}"`))
@@ -38,26 +40,19 @@ describe("CorporateHomePage", () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
     const clientSectionMarkup = markup.slice(markup.indexOf('id="clients"'))
     const clientSectionPositions = [
-      clientSectionMarkup.indexOf("Trusted by Organisations"),
-      clientSectionMarkup.indexOf('src="/forclients.png"'),
-      clientSectionMarkup.indexOf("Advancing professional competencies through training"),
-      clientSectionMarkup.indexOf("client portfolio reflects engagement"),
+      clientSectionMarkup.indexOf("TRUSTED BY ORGANISATIONS"),
+      clientSectionMarkup.indexOf('src="/infrastructure-transport.jpg"'),
+      clientSectionMarkup.indexOf("Our client portfolio reflects the relationships"),
+      clientSectionMarkup.indexOf('aria-label="Client organisations"'),
       clientSectionMarkup.indexOf('aria-label="All Summit Lab clients"'),
     ]
     expect(clientSectionPositions.every((position) => position >= 0)).toBe(true)
     expect(clientSectionPositions).toEqual(
       [...clientSectionPositions].sort((a, b) => a - b),
     )
-    expect(markup).toContain('href="/#home-trainings"')
-    expect(markup.indexOf("Published Training Programmes")).toBeGreaterThan(markup.indexOf("Training for Every Stage"))
     expect(markup).toContain('href="/contact"')
-    expect(markup).toContain("Enquire About Training")
-    expect(markup).not.toContain("Training Enquiry")
-    expect(markup).not.toContain("Invest in Skills. Build a Stronger Organisation.")
-    expect(markup).not.toContain("Explore our training programmes or enquire about customised learning solutions for your organisation.")
-    expect(markup).toContain('href="/consultancy"')
-    expect(markup).not.toContain("Consultancy Engagement")
-    expect(markup).not.toContain("Our team can help establish the appropriate scope")
+    expect(markup).toContain("Inquire About Training")
+    expect(markup).toContain("Inquire About Consultancy")
   })
 
   it("omits the training process section from the homepage", () => {
@@ -85,18 +80,12 @@ describe("CorporateHomePage", () => {
         <WebsiteNavigation />
       </MemoryRouter>,
     )
-    const hrefs = [
-      "/#home-intro",
-      "/#home-trainings",
-      "/#home-consultancy",
-      "/blog",
-      "/gallery",
-      "/contact",
-    ]
+    const hrefs = ["/#home-intro", "/blog", "/gallery", "/contact"]
     const positions = hrefs.map((href) => markup.indexOf(`href="${href}"`))
 
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
+    expect(markup).not.toContain("Events &amp; Updates")
     expect(markup).not.toContain("About Us")
     expect(markup).not.toContain(">Partners<")
   })

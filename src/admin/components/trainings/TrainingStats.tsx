@@ -27,13 +27,13 @@ export default function TrainingStats({
       {stats.map((stat) => (
         <div
           key={stat.label}
-          className="rounded-xl border border-gray-200 bg-white p-6"
+          className="rounded-xl border border-border bg-card p-5 shadow-sm"
         >
-          <p className="text-sm font-medium text-gray-500">
+          <p className="text-sm font-medium text-muted-foreground">
             {stat.label}
           </p>
 
-          <p className="mt-3 text-3xl font-bold text-gray-900">
+          <p className="mt-3 text-3xl font-semibold tabular-nums tracking-tight text-foreground">
             {stat.value}
           </p>
         </div>

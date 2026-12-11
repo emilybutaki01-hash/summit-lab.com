@@ -46,8 +46,11 @@ function toMessage(cause: unknown): string {
   return GENERIC_ERROR
 }
 
-export function useEnquiryForm() {
-  const [values, setValues] = useState<ContactFormValues>(INITIAL_VALUES)
+export function useEnquiryForm(initialValues: Partial<ContactFormValues> = {}) {
+  const [values, setValues] = useState<ContactFormValues>(() => ({
+    ...INITIAL_VALUES,
+    ...initialValues,
+  }))
   const [errors, setErrors] = useState<FieldErrors>({})
   const [touched, setTouched] = useState<Partial<Record<ContactFieldName, boolean>>>({})
   const [submission, setSubmission] = useState<SubmissionState>({ status: "idle" })

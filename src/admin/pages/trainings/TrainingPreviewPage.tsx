@@ -6,9 +6,14 @@ import { trainingsService } from "@/features/trainings/api/trainings-service";
 import type { Training } from "@/features/trainings/types";
 import TrainingStatusBadge from "@/features/trainings/components/TrainingStatusBadge";
 import { routes } from "@/config/routes.config";
+import { Button } from "@/shared/components/ui/button";
+import { usePermissions } from "@/features/auth/hooks/use-permissions";
+import { PERMISSIONS } from "@/config/permissions.config";
 
 export default function TrainingPreviewPage() {
   const { trainingId } = useParams();
+  const { hasPermission } = usePermissions();
+  const canUpdate = hasPermission(PERMISSIONS.TRAINING_UPDATE);
   const [training, setTraining] = useState<Training | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -50,13 +55,12 @@ export default function TrainingPreviewPage() {
           <ArrowLeft className="h-4 w-4" />
           Back to Trainings
         </Link>
-        <Link
-          to={routes.editTrainingFor(training.id)}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#5b913f] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#477630]"
-        >
-          <Pencil className="h-4 w-4" />
-          Edit training
-        </Link>
+        {canUpdate && (
+          <Button render={<Link to={routes.editTrainingFor(training.id)} />}>
+            <Pencil className="size-4" />
+            Edit training
+          </Button>
+        )}
       </div>
 
       <article className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 sm:p-10">

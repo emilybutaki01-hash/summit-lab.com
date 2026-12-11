@@ -39,11 +39,13 @@ interface BackendBlogPost {
   authorId?: string;
   authorName?: string;
   authorNames?: string[];
+  authorUsername?: string;
   coverImage?: BackendMediaAsset | null;
   status: ArticleAdmin['status'];
   featured: boolean;
   scheduledPublishAt?: string;
   publishedAt?: string;
+  readingTimeMinutes?: number;
   tags?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -82,6 +84,7 @@ const toSummary = (post: BackendBlogPost): ArticleSummary => ({
   authorNames: post.authorNames,
   publishedAt: post.publishedAt,
   featured: post.featured,
+  readingTimeMinutes: post.readingTimeMinutes,
 });
 
 const toAdminArticle = (post: BackendBlogPost): ArticleAdmin => ({
@@ -93,6 +96,7 @@ const toAdminArticle = (post: BackendBlogPost): ArticleAdmin => ({
   scheduledPublishAt: post.scheduledPublishAt,
   featuredImageId: post.coverImage?.id,
   featuredImageUrl: post.coverImage?.secureUrl,
+  readingTimeMinutes: post.readingTimeMinutes,
   createdAt: post.createdAt,
   updatedAt: post.updatedAt,
 });
@@ -243,20 +247,6 @@ export const blogService = {
     return toAdminArticle(unwrap(res));
   },
 
-  async adminSchedule(id: string, scheduledPublishAt: string): Promise<ArticleAdmin> {
-    const current = await this.adminGet(id);
-    return this.adminUpdate(id, {
-      title: current.title,
-      excerpt: current.excerpt,
-      contentJson: current.contentJson,
-      categoryId: current.categoryId,
-      tags: current.tags,
-      featured: current.featured,
-      featuredImageId: current.featuredImageId,
-      scheduledPublishAt,
-    });
-  },
-
   async adminUploadImage(file: Blob): Promise<ArticleImageAsset> {
     const form = new FormData();
     form.append('file', file, (file as File).name ?? 'image.png');
@@ -267,6 +257,17 @@ export const blogService = {
     );
     const asset = unwrap(res);
     return { id: asset.id, url: asset.secureUrl };
+  },
+
+  async adminUploadCover(postId: string, file: Blob): Promise<ArticleAdmin> {
+    const form = new FormData();
+    form.append('file', file, (file as File).name ?? 'cover.png');
+    const res = await http.post<BackendBlogPost>(
+      `${ADMIN}/posts/${encodeURIComponent(postId)}/cover`,
+      form,
+      API_OPTIONS,
+    );
+    return toAdminArticle(unwrap(res));
   },
 
   async adminDeleteImage(id: string): Promise<void> {

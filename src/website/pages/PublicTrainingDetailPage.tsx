@@ -5,13 +5,13 @@ import { trainingsService } from "@/features/trainings/api/trainings-service";
 import type { Training } from "@/features/trainings/types";
 
 export default function PublicTrainingDetailPage() {
-  const { idOrSlug } = useParams<{ idOrSlug: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const [training, setTraining] = useState<Training | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!idOrSlug) {
+    if (!slug) {
       setLoading(false);
       setError("The training programme could not be found.");
       return;
@@ -20,7 +20,7 @@ export default function PublicTrainingDetailPage() {
     let active = true;
     setLoading(true);
     setError("");
-    trainingsService.getPublic(idOrSlug)
+    trainingsService.getPublic(slug)
       .then((result) => {
         if (active) setTraining(result);
       })
@@ -36,7 +36,7 @@ export default function PublicTrainingDetailPage() {
     return () => {
       active = false;
     };
-  }, [idOrSlug]);
+  }, [slug]);
 
   return (
     <main className="min-h-screen bg-white px-5 py-12 text-[#082F2A] sm:px-8 sm:py-16">

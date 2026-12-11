@@ -16,7 +16,6 @@ import {
 } from "@/shared/components/ui/dropdown-menu"
 import { Separator } from "@/shared/components/ui/separator"
 import { SidebarTrigger } from "@/shared/components/ui/sidebar"
-import { BrandMark } from "@/shared/components/branding/brand-mark"
 import { useAuth } from "@/features/auth/context/auth-provider"
 import { humanize, initials } from "@/shared/utils/format"
 import { routes } from "@/config/routes.config"
@@ -42,12 +41,13 @@ export function AdminHeader({ title }: { title: string }) {
     <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-md sm:px-6">
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="h-5" />
-      <div className="hidden items-center gap-2.5 md:flex">
-        <BrandMark className="size-8" />
-        <span className="text-sm font-semibold">Summit Lab</span>
-      </div>
-      <Separator orientation="vertical" className="hidden h-5 md:block" />
-      <span className="min-w-0 truncate text-sm font-medium">{title}</span>
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm">
+        <Link to={routes.dashboard} className="hidden text-muted-foreground transition-colors hover:text-foreground sm:inline">
+          Summit Lab
+        </Link>
+        <span aria-hidden="true" className="hidden text-muted-foreground/50 sm:inline">/</span>
+        <span className="truncate font-medium">{title}</span>
+      </nav>
 
       <div className="ml-auto flex items-center gap-2">
         <DropdownMenu>
